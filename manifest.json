@@ -1,0 +1,19 @@
+{
+  "name": "钢琴五线谱记谱器",
+  "short_name": "钢琴记谱",
+  "description": "钢琴88键对照、五线谱多小节记谱、自动播放与听音测验工具",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#181818",
+  "theme_color": "#181818",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "name": "La La Land (钢琴片段)",
+  "timeSignature": "4/4",
+  "keySignature": -3,
+  "tempo": 96,
+  "measures": [
+    {
+      "number": 1,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Ab4", "C5"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Ab4", "C5"], "staccato": true },
+        { "beat": 2, "duration": 0.75, "notes": ["Ab4", "C5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["Bb4", "D5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4", "D5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C5", "Eb5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["Eb3", "Ab3"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Eb3", "Ab3"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["Eb3", "Ab3"] },
+        { "beat": 3, "duration": 1, "notes": ["Eb3", "Ab3"] }
+      ]
+    },
+    {
+      "number": 2,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Bb4", "D5"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Bb4", "D5"], "staccato": true },
+        { "beat": 2, "duration": 0.75, "notes": ["Bb4", "D5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["C5", "Eb5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["C5", "Eb5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["D5", "F5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["F3", "Bb3"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["F3", "Bb3"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["F3", "Bb3"] },
+        { "beat": 3, "duration": 1, "notes": ["F3", "Bb3"] }
+      ]
+    },
+    {
+      "number": 3,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Bb4", "Eb5", "G5"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Bb4", "Eb5", "G5"], "staccato": true },
+        { "beat": 2, "duration": 0.75, "notes": ["Bb4", "G5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["Bb4", "Bb5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4", "Bb5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Bb4", "G5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["Eb3", "Bb3"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Eb3", "Bb3"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["Eb3", "Bb3"] },
+        { "beat": 3, "duration": 1, "notes": ["D3", "Bb3"] }
+      ]
+    },
+    {
+      "number": 4,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["G4", "Eb5"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["G4", "Eb5"], "staccato": true },
+        { "beat": 2, "duration": 0.75, "notes": ["G4", "Eb5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["G4", "G5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["G4", "G5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Eb5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["C3", "G3"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["C3", "G3"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["C3", "G3"] },
+        { "beat": 3, "duration": 1, "notes": ["C3", "G3"] }
+      ]
+    },
+    {
+      "number": 5,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Ab4", "C5"] },
+        { "beat": 1, "duration": 1, "notes": ["Ab4", "C5"] },
+        { "beat": 2, "duration": 0.75, "notes": ["Ab4", "C5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["Bb4", "D5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4", "D5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C5", "Eb5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["Ab2"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Eb3"] },
+        { "beat": 1, "duration": 0.5, "notes": ["Ab3"] },
+        { "beat": 1.5, "duration": 0.5, "notes": ["Eb3"] },
+        { "beat": 2, "duration": 0.5, "notes": ["Ab2"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["Eb3"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Ab3"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Eb3"] }
+      ]
+    },
+    {
+      "number": 6,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Bb4", "D5"] },
+        { "beat": 1, "duration": 1, "notes": ["Bb4", "D5"] },
+        { "beat": 2, "duration": 0.75, "notes": ["Bb4", "D5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["C5", "Eb5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["C5", "Eb5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["D5", "F5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["Bb2"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["F3"] },
+        { "beat": 1, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 1.5, "duration": 0.5, "notes": ["F3"] },
+        { "beat": 2, "duration": 0.5, "notes": ["Bb2"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["F3"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["F3"] }
+      ]
+    },
+    {
+      "number": 7,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["Bb4", "Eb5", "G5"] },
+        { "beat": 1, "duration": 1, "notes": ["Bb4", "Eb5", "G5"] },
+        { "beat": 2, "duration": 0.75, "notes": ["Bb4", "G5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["Bb4", "Bb5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4", "Bb5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Bb4", "G5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["Eb2"], "staccato": true },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Bb2"], "staccato": true },
+        { "beat": 1, "duration": 0.5, "notes": ["Eb3"], "staccato": true },
+        { "beat": 1.5, "duration": 0.5, "notes": ["Bb2"], "staccato": true },
+        { "beat": 2, "duration": 0.5, "notes": ["Eb2"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["Bb2"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Eb3"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["D2"] }
+      ]
+    },
+    {
+      "number": 8,
+      "treble": [
+        { "beat": 0, "duration": 1, "notes": ["G4", "Eb5"] },
+        { "beat": 1, "duration": 1, "notes": ["G4", "Eb5"] },
+        { "beat": 2, "duration": 0.75, "notes": ["G4", "Eb5"] },
+        { "beat": 2.75, "duration": 0.25, "notes": ["G4", "G5"], "tie": true },
+        { "beat": 3, "duration": 0.5, "notes": ["G4", "G5"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Eb5"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["C2"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["G2"] },
+        { "beat": 1, "duration": 0.5, "notes": ["C3"] },
+        { "beat": 1.5, "duration": 0.5, "notes": ["G2"] },
+        { "beat": 2, "duration": 0.5, "notes": ["C2"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["G2"] },
+        { "beat": 3, "duration": 0.5, "notes": ["C3"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["G2"] }
+      ]
+    },
+    {
+      "number": 9,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["Ab3"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["C4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["Eb4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["Eb4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["Ab3"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["Ab3"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["Ab3"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["C4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Eb4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["Ab1", "Ab2"], "staccato": true },
+        { "beat": 0.5, "duration": 0.5, "notes": [] },
+        { "beat": 1, "duration": 1, "notes": [] },
+        { "beat": 2, "duration": 1, "notes": [] },
+        { "beat": 3, "duration": 0.5, "notes": [] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Ab1", "Ab2"], "staccato": true }
+      ]
+    },
+    {
+      "number": 10,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["D4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["F4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["F4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["Bb3"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["Bb3"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["D4"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["F4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Ab4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["Bb1", "Bb2"], "staccato": true },
+        { "beat": 0.5, "duration": 0.5, "notes": [] },
+        { "beat": 1, "duration": 1, "notes": [] },
+        { "beat": 2, "duration": 1, "notes": [] },
+        { "beat": 3, "duration": 0.5, "notes": [] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Bb1", "Bb2"], "staccato": true }
+      ]
+    },
+    {
+      "number": 11,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["G4"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["C4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["C4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["G4"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["G4"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["G4"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["C4"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["C2", "C3"], "staccato": true },
+        { "beat": 0.5, "duration": 0.5, "notes": [] },
+        { "beat": 1, "duration": 1, "notes": [] },
+        { "beat": 2, "duration": 1, "notes": [] },
+        { "beat": 3, "duration": 0.5, "notes": [] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C2", "C3"], "staccato": true }
+      ]
+    },
+    {
+      "number": 12,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["D4"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 1, "duration": 0.5, "notes": ["G3"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["G3"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["D4"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["D4"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["D4"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 3, "duration": 0.5, "notes": ["G3"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["G3"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 0.5, "notes": ["G1", "G2"], "staccato": true },
+        { "beat": 0.5, "duration": 0.5, "notes": [] },
+        { "beat": 1, "duration": 1, "notes": [] },
+        { "beat": 2, "duration": 2, "notes": [] }
+      ]
+    },
+    {
+      "number": 13,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["Ab3"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["C4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["Eb4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["Eb4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["Ab3"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["Ab3"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["Ab3"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["C4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Eb4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["Ab1", "Ab2"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Ab1", "Ab2"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["Ab1", "Ab2"], "staccato": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Ab1", "Ab2"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Ab1", "Ab2"], "staccato": true }
+      ]
+    },
+    {
+      "number": 14,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["D4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["F4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["F4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["Bb3"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["Bb3"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["D4"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["F4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb4"] },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Ab4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["Bb1", "Bb2"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["Bb1", "Bb2"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["Bb1", "Bb2"], "staccato": true },
+        { "beat": 3, "duration": 0.5, "notes": ["Bb1", "Bb2"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["Bb1", "Bb2"], "staccato": true }
+      ]
+    },
+    {
+      "number": 15,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["G4"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 1, "duration": 0.5, "notes": ["C4"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["C4"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["G4"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["G4"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["G4"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["Eb4"] },
+        { "beat": 3, "duration": 0.5, "notes": ["C4"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C4"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["C2", "C3"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["C2", "C3"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["C2", "C3"], "staccato": true },
+        { "beat": 3, "duration": 0.5, "notes": ["C2", "C3"], "staccato": true },
+        { "beat": 3.5, "duration": 0.5, "notes": ["C2", "C3"], "staccato": true }
+      ]
+    },
+    {
+      "number": 16,
+      "treble": [
+        { "beat": 0, "duration": 0.5, "notes": ["D4"] },
+        { "beat": 0.5, "duration": 0.5, "notes": ["Bb3"] },
+        { "beat": 1, "duration": 0.5, "notes": ["G3"], "staccato": true },
+        { "beat": 1.5, "duration": 0.25, "notes": ["G3"] },
+        { "beat": 1.75, "duration": 0.25, "notes": ["D4"], "tie": true },
+        { "beat": 2, "duration": 0.25, "notes": ["D4"] },
+        { "beat": 2.25, "duration": 0.25, "notes": ["Bb3"] },
+        { "beat": 2.5, "duration": 0.5, "notes": ["G3"] },
+        { "beat": 3, "duration": 1, "notes": ["G3"] }
+      ],
+      "bass": [
+        { "beat": 0, "duration": 1, "notes": ["G1", "G2"], "staccato": true },
+        { "beat": 1, "duration": 1, "notes": ["G1", "G2"], "staccato": true },
+        { "beat": 2, "duration": 1, "notes": ["G1", "G2"], "staccato": true },
+        { "beat": 3, "duration": 1, "notes": ["G1", "D2", "G2"] }
+      ]
+    }
+  ]
+}

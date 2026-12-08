@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#181818">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>钢琴对照记忆矩阵 (7×5)</title>
+  <!-- 引入现代字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+SC:wght@300;400;700&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #1e112a 100%);
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-border-hover: rgba(255, 255, 255, 0.18);
+      --surface-pill: rgba(255, 255, 255, 0.05);
+      --btn-bg: rgba(255, 255, 255, 0.05);
+      --btn-hover-bg: rgba(255, 255, 255, 0.12);
+      --select-option-bg: #1f1f24;
+      --card-front-bg: rgba(255, 255, 255, 0.03);
+      --card-back-bg: rgba(255, 255, 255, 0.07);
+      --card-front-text: rgba(255, 255, 255, 0.22);
+      --card-shadow: rgba(0, 0, 0, 0.2);
+      --text-main: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --primary: #8b5cf6;
+      --primary-hover: #a78bfa;
+      --accent: #ec4899;
+      --accent-glow: rgba(236, 72, 153, 0.3);
+      --cyan: #00f0ff;
+      --cyan-glow: rgba(0, 240, 255, 0.4);
+    }
+
+    body.light-theme {
+      --bg-gradient: #f4f5f7;
+      --glass-bg: #ffffff;
+      --glass-border: rgba(0, 0, 0, 0.12);
+      --glass-border-hover: rgba(0, 0, 0, 0.25);
+      --surface-pill: rgba(0, 0, 0, 0.04);
+      --btn-bg: rgba(0, 0, 0, 0.04);
+      --btn-hover-bg: rgba(0, 0, 0, 0.09);
+      --select-option-bg: #ffffff;
+      --card-front-bg: #ffffff;
+      --card-back-bg: #ffffff;
+      --card-front-text: rgba(24, 24, 27, 0.28);
+      --card-shadow: rgba(0, 0, 0, 0.08);
+      --text-main: #18181b;
+      --text-secondary: #52525b;
+      --cyan: #0284c7;
+      --cyan-glow: rgba(2, 132, 199, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+
+    html {
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body {
+      font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.15s ease-out;
+    }
+
+    /* 炫酷背景光圈 */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 40vw;
+      height: 40vw;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: -1;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+
+    body.light-theme::before,
+    body.light-theme::after {
+      opacity: 0.06;
+    }
+
+    body::before {
+      top: -10vw;
+      left: -10vw;
+      background: var(--primary);
+    }
+
+    body::after {
+      bottom: -10vw;
+      right: -10vw;
+      background: var(--accent);
+    }
+
+    /* 页面主体包裹器 */
+    .container {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      margin: 0;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部控制面板 */
+    .control-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 15px var(--card-shadow);
+      -webkit-app-region: drag;
+    }
+
+    .panel-section {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+
+    .panel-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid transparent;
+      outline: none;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.45);
+    }
+
+    .btn-secondary {
+      background: var(--btn-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: var(--btn-hover-bg);
+      border-color: var(--glass-border-hover);
+      transform: translateY(-1px);
+    }
+
+    /* 主题与透明度胶囊 */
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-pill);
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      padding: 0 10px;
+      height: 28px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan-glow);
+    }
+
+    .opacity-slider-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-pill);
+      padding: 4px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--glass-border);
+      height: 28px;
+      box-sizing: border-box;
+    }
+
+    /* 对照记忆矩阵网格（5行：声音 + 键盘位置 + 唱名 + 音名 + 简谱数字） */
+    .matrix-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 130px repeat(7, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+    }
+
+    /* 行首标题卡片 */
+    .row-header-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      height: 100%;
+      min-height: 0;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 12px var(--card-shadow);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .row-header-card.sound-row-header {
+      border-left-color: var(--cyan);
+    }
+
+    .row-header-card:hover {
+      background: var(--btn-hover-bg);
+      border-color: var(--glass-border-hover);
+      transform: translateY(-1px);
+    }
+
+    .row-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .row-header-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .octave-select {
+      background: var(--surface-pill);
+      border: 1px solid var(--glass-border);
+      color: var(--cyan);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    .octave-select:hover,
+    .octave-select:focus {
+      border-color: var(--cyan);
+    }
+
+    .octave-select option {
+      background: var(--select-option-bg);
+      color: var(--text-main);
+    }
+
+    .row-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      background: var(--surface-pill);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .row-action-btn:hover {
+      background: var(--btn-hover-bg);
+      color: var(--text-main);
+      border-color: var(--glass-border-hover);
+    }
+
+    .row-hidden-active {
+      background: rgba(236, 72, 153, 0.14);
+      border-color: rgba(236, 72, 153, 0.35);
+      color: var(--accent);
+    }
+
+    .row-hidden-active:hover {
+      background: rgba(236, 72, 153, 0.24);
+      color: #fff;
+    }
+
+    .row-sound-on {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: rgba(0, 240, 255, 0.35);
+      color: var(--cyan);
+    }
+
+    .action-svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+    }
+
+    /* 声音行发声卡片 */
+    .sound-card {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border-radius: 12px;
+      background: var(--card-back-bg);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--cyan);
+      box-shadow: 0 4px 12px var(--card-shadow);
+      transition: all 0.18s ease;
+    }
+
+    .sound-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan-glow);
+      transform: translateY(-1px);
+    }
+
+    .sound-card.playing {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22) 0%, rgba(139, 92, 246, 0.22) 100%);
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px var(--cyan-glow);
+      transform: scale(0.97);
+    }
+
+    .sound-card svg {
+      width: clamp(20px, 3.6vh, 30px);
+      height: clamp(20px, 3.6vh, 30px);
+    }
+
+    /* 矩阵格子卡片 (3D 翻牌) */
+    .matrix-card {
+      perspective: 1000px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      -webkit-transform-style: preserve-3d;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .matrix-card.revealed .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .card-front {
+      background: var(--card-front-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--card-front-text);
+      font-size: clamp(1.1rem, 3.4vh, 1.7rem);
+      font-weight: 800;
+      transition: all 0.3s, opacity 0.5s, visibility 0s 0s;
+      box-shadow: 0 4px 12px var(--card-shadow);
+      z-index: 2;
+    }
+
+    .card-back {
+      background: var(--card-back-bg);
+      border: 1.5px solid var(--glass-border-hover);
+      transform: rotateY(180deg);
+      box-shadow: 0 4px 14px var(--card-shadow);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, visibility 0s 0.25s;
+      z-index: 1;
+    }
+
+    .matrix-card.revealed .card-front {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s, visibility 0s 0.25s;
+    }
+
+    .matrix-card.revealed .card-back {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.25s 0.25s, visibility 0s 0.25s;
+    }
+
+    .matrix-card:hover .card-front {
+      border-color: var(--glass-border-hover);
+      color: var(--text-secondary);
+      background: var(--btn-hover-bg);
+    }
+
+    .backdrop-keys {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.25;
+      z-index: 0;
+      transition: opacity 0.3s;
+    }
+
+    .matrix-card:hover .backdrop-keys {
+      opacity: 0.4;
+    }
+
+    .question-mark {
+      position: relative;
+      z-index: 2;
+      animation: floatQuestion 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatQuestion {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-3px); }
+    }
+
+    .keyboard-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    body.light-theme .keyboard-img {
+      background: rgba(0, 0, 0, 0.03);
+    }
+
+    .text-content {
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .solfege-text {
+      font-size: clamp(0.88rem, 2.3vh, 1.25rem);
+      color: #f472b6;
+      text-shadow: 0 0 10px rgba(244, 114, 182, 0.3);
+    }
+
+    body.light-theme .solfege-text {
+      color: #db2777;
+      text-shadow: none;
+    }
+
+    .letter-text {
+      font-size: clamp(1.1rem, 3.4vh, 1.85rem);
+      color: #60a5fa;
+      text-shadow: 0 0 15px rgba(96, 165, 250, 0.4);
+    }
+
+    body.light-theme .letter-text {
+      color: #2563eb;
+      text-shadow: none;
+    }
+
+    .number-text {
+      font-size: clamp(1.3rem, 4vh, 2.35rem);
+      color: #34d399;
+      text-shadow: 0 0 15px rgba(52, 211, 153, 0.4);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body.light-theme .number-text {
+      color: #059669;
+      text-shadow: none;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 8px;
+      }
+
+      .control-panel {
+        padding: 6px 10px;
+        margin-bottom: 8px;
+      }
+
+      .btn {
+        padding: 5px 10px;
+        font-size: 0.76rem;
+      }
+
+      .matrix-grid {
+        grid-template-columns: 88px repeat(7, 1fr);
+        gap: 6px;
+      }
+
+      .row-header-card {
+        padding: 5px;
+        border-radius: 8px;
+      }
+
+      .row-header-title {
+        font-size: 0.76rem;
+      }
+
+      .octave-select {
+        font-size: 0.66rem;
+        padding: 1px 3px;
+      }
+
+      .row-action-btn {
+        font-size: 0.64rem;
+        padding: 3px 4px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- 顶部控制台：仅保留 打乱、切换 + 主题与透明度 -->
+    <section class="control-panel pywebview-drag-region">
+      <div class="panel-section">
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btn-shuffle">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width: 15px; height: 15px;">
+              <polyline points="16 3 21 3 21 8" />
+              <line x1="4" y1="20" x2="21" y2="3" />
+              <polyline points="21 16 21 21 16 21" />
+              <line x1="15" y1="15" x2="21" y2="21" />
+              <line x1="4" y1="4" x2="9" y2="9" />
+            </svg>
+            打乱
+          </button>
+          <a href="index.html" class="btn btn-secondary" id="btn-back">
+            <svg t="1781402490383" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
+              p-id="1875" width="16" height="16">
+              <path
+                d="M853.333333 609.834667L652.501333 810.666667l-60.352-60.330667 55.168-55.146667-494.314666-0.021333v-85.333333H853.333333z m-499.498666-384l60.330666 60.330666L358.997333 341.333333H853.333333v85.333334H153.002667l200.832-200.832z"
+                fill="currentColor" p-id="1876"></path>
+            </svg>
+            切换
+          </a>
+        </div>
+
+        <div class="panel-right">
+          <button class="theme-toggle-btn" id="btn-theme-toggle" title="切换黑白主题">
+            <span id="theme-toggle-icon">☾</span>
+            <span id="theme-toggle-text">深色</span>
+          </button>
+          <div class="opacity-slider-container">
+            <label for="practice-opacity-slider"
+              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">透明:</label>
+            <input type="range" id="practice-opacity-slider" min="5" max="100" value="100" step="5"
+              style="width: 56px; min-width: 36px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
+            <span id="opacity-value"
+              style="font-size: 0.75rem; color: var(--cyan); min-width: 30px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0;">100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7列 5行 矩阵网格（含顶部声音行） -->
+    <main class="matrix-grid" id="matrix-container"></main>
+  </div>
+
+  <script>
+    // 7 个基本音符数据库（semitone 为相对于本八度 C 的半音偏移）
+    const NOTES_DATA = [
+      { id: 'C', letter: 'C', solfege: 'Do (多)', number: '1', semitone: 0 },
+      { id: 'D', letter: 'D', solfege: 'Re (来)', number: '2', semitone: 2 },
+      { id: 'E', letter: 'E', solfege: 'Mi (咪)', number: '3', semitone: 4 },
+      { id: 'F', letter: 'F', solfege: 'Fa (发)', number: '4', semitone: 5 },
+      { id: 'G', letter: 'G', solfege: 'Sol (索)', number: '5', semitone: 7 },
+      { id: 'A', letter: 'A', solfege: 'La (拉)', number: '6', semitone: 9 },
+      { id: 'B', letter: 'B', solfege: 'Si (西)', number: '7', semitone: 11 }
+    ];
+
+    const SETTINGS_STORAGE_KEY = 'piano_user_settings_v1';
+    let settingsSaveTimer = null;
+
+    // 当前状态
+    let currentOrder = [...NOTES_DATA];
+    let revealedCards = new Set();
+    let isMuted = false;       // 静音开关（false = 关闭静音，点击下方卡片无论翻开/隐藏都响）
+    let currentOctave = 4;     // 默认音阶 C4
+
+    const matrixContainer = document.getElementById('matrix-container');
+    const btnShuffle = document.getElementById('btn-shuffle');
+
+    function getNoteMidi(note) {
+      return (currentOctave + 1) * 12 + note.semitone;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    // 纯代码 SVG 渲染一个八度钢琴键盘，高亮指定白键
+    function renderPianoSVG(highlightKey) {
+      const W = 280, H = 180, wkW = 40;
+      const whiteKeys = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      const blackKeyPositions = [
+        { after: 0 }, { after: 1 }, { after: 3 }, { after: 4 }, { after: 5 }
+      ];
+      const bkW = 24, bkH = 110;
+      const hl = highlightKey || '';
+
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;border-radius:8px;">`;
+      svg += `<rect x="0" y="0" width="${W}" height="${H}" rx="6" fill="#1a1a2e"/>`;
+      whiteKeys.forEach((key, i) => {
+        const x = i * wkW;
+        const fill = (key === hl) ? '#00e5ff' : '#d1d5db';
+        const stroke = (key === hl) ? '#00b8d4' : '#777';
+        svg += `<rect x="${x + 1}" y="4" width="${wkW - 2}" height="${H - 8}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+      });
+      blackKeyPositions.forEach(bp => {
+        const x = (bp.after + 1) * wkW - bkW / 2;
+        svg += `<rect x="${x}" y="4" width="${bkW}" height="${bkH}" rx="3" fill="#1a1a2e" stroke="#333" stroke-width="0.8"/>`;
+      });
+      svg += '</svg>';
+      return svg;
+    }
+
+    // 初始化所有卡片为显示状态
+    function initCardStates() {
+      revealedCards.clear();
+      const rows = ['img', 'solfege', 'letter', 'number'];
+      rows.forEach(type => {
+        NOTES_DATA.forEach(note => {
+          revealedCards.add(`${note.id}-${type}`);
+        });
+      });
+    }
+
+    // --- 真实三角钢琴采样引擎（复用本地 samples/ + 柔和合成器兜底） ---
+    let audioCtx = null;
+    let pianoOut = null;
+    const PIANO_SAMPLE_POINTS = [
+      { midi: 24, file: 'C1.mp3' },  { midi: 27, file: 'Ds1.mp3' }, { midi: 30, file: 'Fs1.mp3' },
+      { midi: 33, file: 'A1.mp3' },  { midi: 36, file: 'C2.mp3' },  { midi: 39, file: 'Ds2.mp3' },
+      { midi: 42, file: 'Fs2.mp3' }, { midi: 45, file: 'A2.mp3' },  { midi: 48, file: 'C3.mp3' },
+      { midi: 51, file: 'Ds3.mp3' }, { midi: 54, file: 'Fs3.mp3' }, { midi: 57, file: 'A3.mp3' },
+      { midi: 60, file: 'C4.mp3' },  { midi: 63, file: 'Ds4.mp3' }, { midi: 66, file: 'Fs4.mp3' },
+      { midi: 69, file: 'A4.mp3' },  { midi: 72, file: 'C5.mp3' },  { midi: 75, file: 'Ds5.mp3' },
+      { midi: 78, file: 'Fs5.mp3' }, { midi: 81, file: 'A5.mp3' },  { midi: 84, file: 'C6.mp3' },
+      { midi: 87, file: 'Ds6.mp3' }, { midi: 90, file: 'Fs6.mp3' }, { midi: 93, file: 'A6.mp3' },
+      { midi: 96, file: 'C7.mp3' },  { midi: 99, file: 'Ds7.mp3' }, { midi: 102, file: 'Fs7.mp3' },
+      { midi: 105, file: 'A7.mp3' }, { midi: 108, file: 'C8.mp3' }
+    ];
+    const pianoSampleBuffers = new Map();
+    let samplesStarted = false;
+
+    function ensureAudioEngine() {
+      if (!audioCtx) {
+        const Ctor = window.AudioContext || window.webkitAudioContext;
+        try {
+          audioCtx = new Ctor({ latencyHint: 'interactive' });
+        } catch (_) {
+          audioCtx = new Ctor();
+        }
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (!pianoOut) {
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        comp.ratio.setValueAtTime(4, audioCtx.currentTime);
+        pianoOut = audioCtx.createGain();
+        pianoOut.gain.setValueAtTime(0.92, audioCtx.currentTime);
+        pianoOut.connect(comp);
+        comp.connect(audioCtx.destination);
+      }
+      return audioCtx;
+    }
+
+    async function preloadPianoSamples() {
+      if (samplesStarted) return;
+      samplesStarted = true;
+      const ctx = ensureAudioEngine();
+      const cdnBase = 'https://tonejs.github.io/audio/salamander/';
+
+      const loadOne = async ({ midi, file }) => {
+        if (pianoSampleBuffers.has(midi)) return;
+        const urls = location.protocol.startsWith('http')
+          ? [`samples/${file}`, `${cdnBase}${file}`]
+          : [`${cdnBase}${file}`, `samples/${file}`];
+
+        for (const url of urls) {
+          try {
+            const resp = await fetch(url);
+            if (!resp.ok) continue;
+            const buf = await ctx.decodeAudioData(await resp.arrayBuffer());
+            const ch0 = buf.getChannelData(0);
+            const maxScan = Math.min(ch0.length, Math.floor(buf.sampleRate * 0.35));
+            let peak = 0;
+            for (let i = 0; i < maxScan; i++) {
+              const a = Math.abs(ch0[i]);
+              if (a > peak) peak = a;
+            }
+            const threshold = Math.max(0.015, peak * 0.06);
+            let first = 0;
+            for (let i = 0; i < maxScan; i++) {
+              if (Math.abs(ch0[i]) >= threshold) {
+                first = Math.max(0, i - 32);
+                break;
+              }
+            }
+            pianoSampleBuffers.set(midi, { buffer: buf, offset: first / buf.sampleRate });
+            return;
+          } catch (_) {}
+        }
+      };
+
+      const ordered = [...PIANO_SAMPLE_POINTS].sort((a, b) => Math.abs(a.midi - 60) - Math.abs(b.midi - 60));
+      let idx = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (idx < ordered.length) {
+          await loadOne(ordered[idx++]);
+        }
+      }));
+    }
+
+    function playPianoMidi(midi) {
+      try {
+        const ctx = ensureAudioEngine();
+        if (!samplesStarted) preloadPianoSamples();
+        const now = ctx.currentTime;
+
+        // 优先使用真实钢琴采样
+        let bestMidi = null, bestDist = Infinity;
+        pianoSampleBuffers.forEach((_, sm) => {
+          const d = Math.abs(midi - sm);
+          if (d < bestDist) { bestDist = d; bestMidi = sm; }
+        });
+
+        if (bestMidi !== null && bestDist <= 6) {
+          const entry = pianoSampleBuffers.get(bestMidi);
+          const src = ctx.createBufferSource();
+          src.buffer = entry.buffer;
+          const rate = Math.pow(2, (midi - bestMidi) / 12);
+          src.playbackRate.setValueAtTime(rate, now);
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.8, now + 0.004);
+          env.gain.setValueAtTime(0.8, now + 1.1);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+
+          src.connect(env);
+          env.connect(pianoOut);
+          const offset = entry.offset || 0;
+          src.start(now, offset);
+          const avail = Math.max(0.1, (entry.buffer.duration - offset) / rate);
+          src.stop(Math.min(now + 1.55, now + avail));
+          return;
+        }
+
+        // 采样未就绪时的柔和合成器兜底
+        const freq = midiToFreq(midi);
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+        gain1.gain.setValueAtTime(0.0001, now);
+        gain1.gain.linearRampToValueAtTime(0.35, now + 0.008);
+        gain1.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+        osc1.connect(gain1);
+        gain1.connect(pianoOut);
+        osc1.start(now);
+        osc1.stop(now + 1.25);
+      } catch (e) {
+        console.error('Audio play failed:', e);
+      }
+    }
+
+    // --- 矩阵渲染引擎（顶部声音行 + 下方 4 行记忆卡片） ---
+    function renderMatrix() {
+      matrixContainer.innerHTML = '';
+
+      // 1. 渲染顶部“声音”行
+      const soundHeader = document.createElement('div');
+      soundHeader.className = 'row-header-card sound-row-header';
+      soundHeader.onclick = () => {
+        isMuted = !isMuted;
+        renderMatrix();
+      };
+
+      const octaveOptions = [1, 2, 3, 4, 5, 6, 7]
+        .map(oct => `<option value="${oct}" ${oct === currentOctave ? 'selected' : ''}>C${oct}</option>`)
+        .join('');
+
+      soundHeader.innerHTML = `
+        <div class="row-header-top">
+          <select id="octave-select" class="octave-select" title="设置音阶（默认 C4）">${octaveOptions}</select>
+          <div class="row-header-title">声音</div>
+        </div>
+        <button class="row-action-btn ${isMuted ? 'row-hidden-active' : 'row-sound-on'}">
+          ${isMuted
+            ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg> 已静音`
+            : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> 发声中`
+          }
+        </button>
+      `;
+
+      const octaveSelectEl = soundHeader.querySelector('#octave-select');
+      if (octaveSelectEl) {
+        octaveSelectEl.addEventListener('click', (e) => e.stopPropagation());
+        octaveSelectEl.addEventListener('change', (e) => {
+          e.stopPropagation();
+          currentOctave = Math.max(1, Math.min(7, parseInt(e.target.value, 10) || 4));
+        });
+      }
+      matrixContainer.appendChild(soundHeader);
+
+      // 声音行的 7 个直接发声卡片
+      currentOrder.forEach(note => {
+        const sCard = document.createElement('div');
+        sCard.className = 'sound-card';
+        sCard.title = '点击直接播放该列对应音符声音';
+        sCard.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        `;
+        sCard.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          playPianoMidi(getNoteMidi(note));
+          sCard.classList.add('playing');
+          setTimeout(() => sCard.classList.remove('playing'), 220);
+        });
+        matrixContainer.appendChild(sCard);
+      });
+
+      // 2. 渲染下方 4 行记忆卡片
+      const rows = [
+        { type: 'img', name: '键盘位置' },
+        { type: 'solfege', name: '唱名' },
+        { type: 'letter', name: '音名' },
+        { type: 'number', name: '简谱数字' }
+      ];
+
+      rows.forEach(row => {
+        const rowKeys = NOTES_DATA.map(n => `${n.id}-${row.type}`);
+        const revealedCount = rowKeys.filter(k => revealedCards.has(k)).length;
+        const isRowAllRevealed = (revealedCount === 7);
+
+        const headerCard = document.createElement('div');
+        headerCard.className = 'row-header-card';
+        headerCard.onclick = () => toggleRowVisibility(row.type);
+
+        headerCard.innerHTML = `
+          <div class="row-header-title">${row.name}</div>
+          <button class="row-action-btn ${!isRowAllRevealed ? 'row-hidden-active' : ''}">
+            ${!isRowAllRevealed
+            ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> 显示`
+            : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg> 隐藏`
+          }
+          </button>
+        `;
+        matrixContainer.appendChild(headerCard);
+
+        currentOrder.forEach(note => {
+          const card = document.createElement('div');
+          card.className = 'matrix-card';
+
+          const cellKey = `${note.id}-${row.type}`;
+          if (revealedCards.has(cellKey)) {
+            card.classList.add('revealed');
+          }
+
+          let innerHTML = '';
+          if (row.type === 'img') {
+            innerHTML = `<div class="keyboard-img">${renderPianoSVG(note.letter)}</div>`;
+          } else if (row.type === 'solfege') {
+            innerHTML = `<div class="text-content solfege-text">${note.solfege}</div>`;
+          } else if (row.type === 'letter') {
+            innerHTML = `<div class="text-content letter-text">${note.letter}</div>`;
+          } else if (row.type === 'number') {
+            innerHTML = `<div class="text-content number-text">${note.number}</div>`;
+          }
+
+          card.innerHTML = `
+            <div class="card-inner">
+              <div class="card-front">
+                ${row.type === 'img' ? '<div class="backdrop-keys">' + renderPianoSVG(null) + '</div><span class="question-mark">?</span>' : '<span class="question-mark">?</span>'}
+              </div>
+              <div class="card-back">
+                ${innerHTML}
+              </div>
+            </div>
+          `;
+
+          // 点击卡片翻牌；静音关闭时，无论翻开还是隐藏都会响起对应音阶的钢琴声
+          card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (revealedCards.has(cellKey)) {
+              revealedCards.delete(cellKey);
+              card.classList.remove('revealed');
+            } else {
+              revealedCards.add(cellKey);
+              card.classList.add('revealed');
+            }
+
+            if (!isMuted) {
+              playPianoMidi(getNoteMidi(note));
+            }
+
+            const newCount = rowKeys.filter(k => revealedCards.has(k)).length;
+            const newIsRowAllRevealed = (newCount === 7);
+            const actionBtn = headerCard.querySelector('.row-action-btn');
+            if (actionBtn) {
+              if (!newIsRowAllRevealed) {
+                actionBtn.classList.add('row-hidden-active');
+                actionBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> 显示`;
+              } else {
+                actionBtn.classList.remove('row-hidden-active');
+                actionBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="action-svg"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg> 隐藏`;
+              }
+            }
+          });
+
+          matrixContainer.appendChild(card);
+        });
+      });
+    }
+
+    // 单行显示与隐藏控制
+    function toggleRowVisibility(rowType) {
+      const rowKeys = NOTES_DATA.map(n => `${n.id}-${rowType}`);
+      const revealedCount = rowKeys.filter(k => revealedCards.has(k)).length;
+      if (revealedCount === 7) {
+        rowKeys.forEach(k => revealedCards.delete(k));
+      } else {
+        rowKeys.forEach(k => revealedCards.add(k));
+      }
+      renderMatrix();
+    }
+
+    // --- 主题与透明度本地持久化（与 index.html 共享同一份配置） ---
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      document.body.classList.toggle('light-theme', isLight);
+      const iconEl = document.getElementById('theme-toggle-icon');
+      const textEl = document.getElementById('theme-toggle-text');
+      if (iconEl) iconEl.textContent = isLight ? '☀' : '☾';
+      if (textEl) textEl.textContent = isLight ? '浅色' : '深色';
+    }
+
+    function applyOpacity(val) {
+      const op = Math.max(5, Math.min(100, Math.round(Number(val) || 100)));
+      const slider = document.getElementById('practice-opacity-slider');
+      const text = document.getElementById('opacity-value');
+      if (slider) slider.value = String(op);
+      if (text) text.textContent = op + '%';
+      document.body.style.opacity = (op / 100).toFixed(2);
+    }
+
+    function persistSharedSettings() {
+      let merged = {};
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) merged = JSON.parse(raw) || {};
+      } catch (_) {}
+
+      const slider = document.getElementById('practice-opacity-slider');
+      merged.theme = document.body.classList.contains('light-theme') ? 'light' : 'dark';
+      merged.opacity = slider ? (parseInt(slider.value, 10) || 100) : 100;
+
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+      } catch (_) {}
+
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_settings === 'function') {
+        if (settingsSaveTimer) clearTimeout(settingsSaveTimer);
+        settingsSaveTimer = setTimeout(() => {
+          window.pywebview.api.save_settings(merged).catch(() => {});
+        }, 120);
+      }
+    }
+
+    function loadSharedSettingsLocal() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.theme) applyTheme(data.theme);
+          if (typeof data.opacity === 'number') applyOpacity(data.opacity);
+        }
+      } catch (_) {}
+    }
+
+    async function loadSharedSettingsFile() {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.load_settings === 'function') {
+        try {
+          const data = await window.pywebview.api.load_settings();
+          if (data && typeof data === 'object') {
+            if (data.theme) applyTheme(data.theme);
+            if (typeof data.opacity === 'number') applyOpacity(data.opacity);
+          }
+        } catch (_) {}
+      }
+    }
+
+    function initEvents() {
+      // 1. 打乱列顺序（保持各行原有的显示/隐藏状态）
+      btnShuffle.addEventListener('click', () => {
+        for (let i = currentOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [currentOrder[i], currentOrder[j]] = [currentOrder[j], currentOrder[i]];
+        }
+        renderMatrix();
+      });
+
+      // 2. 主题切换
+      const btnThemeToggle = document.getElementById('btn-theme-toggle');
+      if (btnThemeToggle) {
+        btnThemeToggle.addEventListener('click', () => {
+          const next = document.body.classList.contains('light-theme') ? 'dark' : 'light';
+          applyTheme(next);
+          persistSharedSettings();
+        });
+      }
+
+      // 3. 透明度滑块
+      const opacitySlider = document.getElementById('practice-opacity-slider');
+      if (opacitySlider) {
+        opacitySlider.addEventListener('input', (e) => {
+          applyOpacity(e.target.value);
+          persistSharedSettings();
+        });
+      }
+    }
+
+    window.addEventListener('pywebviewready', () => {
+      loadSharedSettingsFile();
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.pywebview) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSharedSettingsLocal();
+      initCardStates();
+      initEvents();
+      renderMatrix();
+      loadSharedSettingsFile();
+      preloadPianoSamples();
+    });
+  </script>
+</body>
+
+</html>
