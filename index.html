@@ -186,7 +186,9 @@
       flex-wrap: nowrap;
       gap: 6px;
       background: var(--surface-pill);
-      padding: 3px 10px;
+      padding: 0 10px;
+      height: 28px;
+      box-sizing: border-box;
       border-radius: 20px;
       border: 1px solid var(--glass-border);
     }
@@ -217,17 +219,33 @@
       align-items: center;
       gap: 6px;
       background: var(--surface-pill);
-      padding: 3px 10px;
+      padding: 0 10px;
+      height: 28px;
+      box-sizing: border-box;
       border-radius: 20px;
       border: 1px solid var(--glass-border);
     }
 
     /* 可折叠胶囊控件（缩放 / 透明 / 调号） */
     .collapsible-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      box-sizing: border-box;
+      line-height: 1;
       transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .collapsible-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      line-height: 1;
+      font-size: 0.75rem !important;
+      font-weight: 600;
+      color: var(--text-main) !important;
       cursor: pointer;
       user-select: none;
       transition: color 0.2s ease;
@@ -239,7 +257,8 @@
 
     .collapsible-pill.collapsed {
       gap: 0 !important;
-      padding: 3px 10px !important;
+      padding: 0 10px !important;
+      height: 28px !important;
       cursor: pointer;
     }
 
@@ -258,21 +277,16 @@
       display: none !important;
     }
 
-    /* 测验模式下键盘头部中间按钮组 */
+    /* 测验模式下键盘头部右侧按钮组 */
     .quiz-keyboard-actions {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       -webkit-app-region: no-drag;
     }
 
     .quiz-kb-btn {
-      padding: 3px 12px;
-      font-size: 0.75rem;
       font-weight: 600;
-      border-radius: 16px;
-      min-height: 26px;
-      line-height: 1.2;
     }
 
     .key-sig-btn {
@@ -392,10 +406,17 @@
       background: var(--btn-bg);
       border: 1px solid var(--glass-border);
       color: var(--text-main);
-      padding: 5px 10px;
+      height: 28px;
+      padding: 0 10px;
       border-radius: 8px;
-      font-size: 0.85rem;
+      font-size: 0.75rem;
       font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      line-height: 1;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.25s ease;
     }
@@ -647,8 +668,9 @@
       }
 
       .btn {
-        padding: 3px;
-        font-size: 0.75rem;
+        height: 26px;
+        padding: 0 8px;
+        font-size: 0.72rem;
       }
     }
 
@@ -747,9 +769,11 @@
       background: var(--surface-pill);
       border: 1px solid var(--glass-border);
       color: var(--text-main);
-      padding: 5px 10px;
+      height: 28px;
+      padding: 0 10px;
+      box-sizing: border-box;
       border-radius: 8px;
-      font-size: 0.82rem;
+      font-size: 0.75rem;
       font-weight: 500;
       outline: none;
       cursor: pointer;
@@ -785,12 +809,15 @@
     .theme-toggle-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       background: var(--surface-pill);
       border: 1px solid var(--glass-border);
       color: var(--text-main);
       padding: 0 10px;
       height: 28px;
+      box-sizing: border-box;
+      line-height: 1;
       border-radius: 20px;
       font-size: 0.75rem;
       font-weight: 600;
@@ -944,10 +971,10 @@
     <div class="all-staff">
       <div class="staff-container">
         <div class="staff-header pywebview-drag-region">
-          <div class="staff-title">钢琴大谱表 (Grand Staff)</div>
+          <div class="staff-title">钢琴大谱表</div>
           <div class="staff-header-controls">
             <!-- 调号升降号设置 -->
-            <div class="key-sig-controls collapsible-pill" title="设置大谱表前方的升降号（调号）">
+            <div class="key-sig-controls collapsible-pill collapsed" title="设置大谱表前方的升降号（调号）">
               <span class="collapsible-toggle" title="点击收起或展开调号设置" style="font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap;">调号<span class="collapsible-colon">:</span></span>
               <button class="key-sig-btn collapsible-body" id="btn-key-flat" title="增加降号 / 减少升号">♭</button>
               <select id="key-signature-select" class="key-sig-select collapsible-body">
@@ -970,7 +997,7 @@
               <button class="key-sig-btn collapsible-body" id="btn-key-sharp" title="增加升号 / 减少降号">♯</button>
             </div>
             <!-- 五线谱缩放滑块 -->
-            <div class="staff-zoom-controls collapsible-pill" title="缩放五线谱显示大小">
+            <div class="staff-zoom-controls collapsible-pill collapsed" title="缩放五线谱显示大小">
               <label for="staff-zoom-slider" class="collapsible-toggle" title="点击收起或展开五线谱缩放"
                 style="font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
               <input type="range" id="staff-zoom-slider" class="collapsible-body" min="40" max="200" value="100" step="5"
@@ -978,6 +1005,15 @@
               <span id="staff-zoom-value" class="collapsible-body"
                 style="font-size: 0.74rem; color: var(--cyan); min-width: 34px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; text-align: right;">100%</span>
             </div>
+            <!-- 切换页面按钮 -->
+            <a href="index2.html" class="btn btn-secondary" id="btn-back" title="切换音阶记忆页面" style="text-decoration: none;">
+              <svg t="1781402490383" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
+                p-id="1875" width="14" height="14">
+                <path
+                  d="M853.333333 609.834667L652.501333 810.666667l-60.352-60.330667 55.168-55.146667-494.314666-0.021333v-85.333333H853.333333z m-499.498666-384l60.330666 60.330666L358.997333 341.333333H853.333333v85.333334H153.002667l200.832-200.832z"
+                  fill="currentColor" p-id="1876"></path>
+              </svg>
+            </a>
           </div>
         </div>
 
@@ -1068,25 +1104,27 @@
         <div>
           <span style="font-size: 0.75rem; font-weight: 600;">钢琴对照键盘</span>
         </div>
-        <div id="quiz-keyboard-actions" class="quiz-keyboard-actions" style="display: none;">
-          <button class="btn quiz-kb-btn" id="btn-quiz-reveal" title="展示当前答案并发出声音">显示</button>
-          <button class="btn quiz-kb-btn" id="btn-quiz-next" title="进入下一节拍/下一题测试">下一个</button>
-        </div>
-        <div class="zoom-slider-container collapsible-pill"
-          style="display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; background: var(--surface-pill); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--glass-border);">
-          <label for="keyboard-zoom-slider" class="collapsible-toggle" title="点击收起或展开键盘缩放"
-            style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
-          <input type="range" id="keyboard-zoom-slider" class="collapsible-body" min="100" max="500" value="100" step="5"
-            style="width: 100px; min-width: 50px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
-          <span id="zoom-value" class="collapsible-body"
-            style="font-size: 0.75rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; margin-right: 4px;">100%</span>
-          <button id="btn-keyboard-lock" class="collapsible-body" title="未锁定键盘拖拽"
-            style="background: transparent; border: none; padding: 2px; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; outline: none; transition: all 0.2s; -webkit-app-region: no-drag; margin: 0; min-width: auto;">
-            <svg id="lock-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-              <path
-                d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h2c0-1.66 1.34-3 3-3s3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
-            </svg>
-          </button>
+        <div style="display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; -webkit-app-region: no-drag;">
+          <div id="quiz-keyboard-actions" class="quiz-keyboard-actions" style="display: none;">
+            <button class="btn quiz-kb-btn" id="btn-quiz-reveal" title="展示当前答案并发出声音">显示</button>
+            <button class="btn quiz-kb-btn" id="btn-quiz-next" title="跳过当前节拍/题目，进入下一题">跳过</button>
+          </div>
+          <div class="zoom-slider-container collapsible-pill collapsed"
+            style="display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 8px; background: var(--surface-pill); padding: 0 10px; height: 28px; box-sizing: border-box; border-radius: 20px; border: 1px solid var(--glass-border);">
+            <label for="keyboard-zoom-slider" class="collapsible-toggle" title="点击收起或展开键盘缩放"
+              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
+            <input type="range" id="keyboard-zoom-slider" class="collapsible-body" min="100" max="500" value="100" step="5"
+              style="width: 100px; min-width: 50px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
+            <span id="zoom-value" class="collapsible-body"
+              style="font-size: 0.75rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; margin-right: 4px;">100%</span>
+            <button id="btn-keyboard-lock" class="collapsible-body" title="未锁定键盘拖拽"
+              style="background: transparent; border: none; padding: 2px; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; outline: none; transition: all 0.2s; -webkit-app-region: no-drag; margin: 0; min-width: auto;">
+              <svg id="lock-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+                <path
+                  d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h2c0-1.66 1.34-3 3-3s3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
       <div class="keyboard-scroll-viewport" id="keyboard-scroll-viewport"
@@ -1101,42 +1139,34 @@
     <!-- 2. 和弦与定位控制器 -->
     <div class="control-panel">
       <div class="control-row control-top-row">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; -webkit-app-region: no-drag;">
-          <button class="btn btn-play" id="btn-play-audio"
-            style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 60px; justify-content: center; transition: all 0.2s ease;">
-            声音
-          </button>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; -webkit-app-region: no-drag;">
           <button class="btn" id="btn-quiz-mode"
-            style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 60px; justify-content: center; transition: all 0.2s ease;">
+            style="gap: 5px; font-weight: 600; transition: all 0.2s ease;">
             测验
           </button>
           <button class="btn" id="btn-score-mode"
-            style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 60px; justify-content: center; transition: all 0.2s ease;">
+            style="gap: 5px; font-weight: 600; transition: all 0.2s ease;">
             记谱
           </button>
           <button class="btn" id="btn-line-ref"
-            style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-width: 60px; justify-content: center; transition: all 0.2s ease;"
+            style="gap: 5px; font-weight: 600; transition: all 0.2s ease;"
             title="查看五线谱各线各间对应的数字简谱对照">
             记线
           </button>
-          <a href="index2.html" class="btn btn-secondary" id="btn-back" style="text-decoration: none; display: inline-flex; align-items: center;">
-            <svg t="1781402490383" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
-              p-id="1875" width="16" height="16">
-              <path
-                d="M853.333333 609.834667L652.501333 810.666667l-60.352-60.330667 55.168-55.146667-494.314666-0.021333v-85.333333H853.333333z m-499.498666-384l60.330666 60.330666L358.997333 341.333333H853.333333v85.333334H153.002667l200.832-200.832z"
-                fill="currentColor" p-id="1876"></path>
-            </svg>
-          </a>
         </div>
         <div class="control-top-right">
+          <button class="btn btn-play" id="btn-play-audio"
+            style="gap: 5px; font-weight: 600; transition: all 0.2s ease;">
+            声音
+          </button>
           <button class="theme-toggle-btn" id="btn-theme-toggle" title="切换黑白主题">
             <span id="theme-toggle-icon">☾</span>
             <span id="theme-toggle-text">深色</span>
           </button>
-          <div class="opacity-slider-container collapsible-pill"
+          <div class="opacity-slider-container collapsible-pill collapsed"
             style="display: inline-flex; align-items: center; gap: 4px; background: var(--surface-pill); padding: 4px 8px; border-radius: 20px; border: 1px solid var(--glass-border); height: 28px; box-sizing: border-box;">
             <label for="practice-opacity-slider" class="collapsible-toggle" title="点击收起或展开透明度调节"
-              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">透明<span class="collapsible-colon">:</span></label>
+              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">透明度<span class="collapsible-colon">:</span></label>
             <input type="range" id="practice-opacity-slider" class="collapsible-body" min="5" max="100" value="100" step="5"
               style="width: 50px; min-width: 30px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
             <span id="opacity-value" class="collapsible-body"
