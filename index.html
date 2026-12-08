@@ -108,27 +108,6 @@
       background: rgba(255, 255, 255, 0.25);
     }
 
-    /* CSS 强制横屏兜底模式（当设备拒绝原生方向锁定时自动启用） */
-    body.force-landscape {
-      overflow: hidden;
-    }
-
-    body.force-landscape .container {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 100vh;
-      height: 100vw;
-      margin-top: 0;
-      padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)) 10px;
-      transform: translate(-50%, -50%) rotate(90deg);
-      transform-origin: center center;
-      overflow-y: auto;
-      overflow-x: hidden;
-      background: var(--bg-gradient);
-      z-index: 100;
-    }
-
     /* 主包裹器 */
     .container {
       width: 100%;
@@ -1040,13 +1019,6 @@
             <button class="btn" id="btn-fullscreen" title="全屏显示（隐藏系统导航条）" style="padding: 0 8px;">
               <svg id="fullscreen-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
-              </svg>
-            </button>
-            <!-- 强制横屏切换按钮 -->
-            <button class="btn" id="btn-landscape" title="切换横屏（锁定竖屏时也可强制横屏）" style="padding: 0 8px;">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="6" width="20" height="12" rx="2" ry="2"/>
-                <line x1="18" y1="10" x2="18" y2="14"/>
               </svg>
             </button>
           </div>
@@ -5389,123 +5361,48 @@
       }
     }
 
-    // 初始化全屏与强制横屏切换按钮
+    // 初始化全屏切换按钮（使用标准 Fullscreen API，兼容浏览器与 PWA 独立应用）
     function initFullscreenAndLandscape() {
       const btnFs = document.getElementById('btn-fullscreen');
       const fsIcon = document.getElementById('fullscreen-icon');
-      const btnLandscape = document.getElementById('btn-landscape');
-      let nativeLandscapeLocked = false;
-      let autoFsForLandscape = false;
+      if (!btnFs) return;
 
       const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 
-      const enterFullscreen = async () => {
-        const el = document.documentElement;
-        if (el.requestFullscreen) {
-          await el.requestFullscreen({ navigationUI: 'hide' }).catch(() => el.requestFullscreen());
-        } else if (el.webkitRequestFullscreen) {
-          el.webkitRequestFullscreen();
-        }
-      };
-
-      const exitFullscreen = async () => {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen();
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        }
-      };
-
       const updateFsBtnUI = () => {
         const active = isFullscreen();
-        if (btnFs) {
-          btnFs.classList.toggle('btn-play', active);
-          btnFs.title = active ? '退出全屏' : '全屏显示（隐藏系统导航条）';
-        }
+        btnFs.classList.toggle('btn-play', active);
+        btnFs.title = active ? '退出全屏' : '全屏显示（隐藏系统导航条）';
         if (fsIcon) {
           fsIcon.innerHTML = active
             ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
             : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
         }
-        if (!active && nativeLandscapeLocked) {
-          nativeLandscapeLocked = false;
-          autoFsForLandscape = false;
-          if (screen.orientation && screen.orientation.unlock) {
-            try { screen.orientation.unlock(); } catch (_) {}
-          }
-          updateLandscapeBtnUI();
-        }
-        setTimeout(() => updateStaffLayout(false), 120);
+        setTimeout(() => updateStaffLayout(false), 150);
       };
 
-      const updateLandscapeBtnUI = () => {
-        const active = nativeLandscapeLocked || document.body.classList.contains('force-landscape');
-        if (btnLandscape) {
-          btnLandscape.classList.toggle('btn-play', active);
-          btnLandscape.title = active ? '恢复默认方向' : '切换横屏（锁定竖屏时也可强制横屏）';
-        }
-      };
-
-      if (btnFs) {
-        btnFs.addEventListener('click', async () => {
-          try {
-            if (isFullscreen()) {
-              await exitFullscreen();
-            } else {
-              await enterFullscreen();
+      btnFs.addEventListener('click', () => {
+        try {
+          if (isFullscreen()) {
+            if (document.exitFullscreen) {
+              document.exitFullscreen().catch(() => {});
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
             }
-          } catch (_) {}
-        });
-      }
-
-      if (btnLandscape) {
-        btnLandscape.addEventListener('click', async () => {
-          const isLandscapeActive = nativeLandscapeLocked || document.body.classList.contains('force-landscape');
-          if (isLandscapeActive) {
-            // 退出横屏
-            document.body.classList.remove('force-landscape');
-            if (nativeLandscapeLocked && screen.orientation && screen.orientation.unlock) {
-              try { screen.orientation.unlock(); } catch (_) {}
+          } else {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              el.requestFullscreen().catch(() => {});
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
             }
-            nativeLandscapeLocked = false;
-            if (autoFsForLandscape && isFullscreen()) {
-              autoFsForLandscape = false;
-              try { await exitFullscreen(); } catch (_) {}
-            }
-            updateLandscapeBtnUI();
-            setTimeout(() => updateStaffLayout(false), 120);
-            return;
           }
-
-          // 开启横屏：优先尝试全屏 + 原生屏幕方向锁定（手机锁竖屏时也能真横屏）
-          let lockedNative = false;
-          try {
-            if (!isFullscreen()) {
-              await enterFullscreen();
-              autoFsForLandscape = true;
-            }
-            if (screen.orientation && screen.orientation.lock) {
-              await screen.orientation.lock('landscape');
-              lockedNative = true;
-              nativeLandscapeLocked = true;
-            }
-          } catch (_) {
-            lockedNative = false;
-          }
-
-          // 若设备/浏览器不支持原生方向锁定，则自动启用 CSS 旋转强制横屏
-          if (!lockedNative) {
-            document.body.classList.add('force-landscape');
-          }
-          updateLandscapeBtnUI();
-          setTimeout(() => updateStaffLayout(false), 150);
-        });
-      }
+        } catch (_) {}
+      });
 
       document.addEventListener('fullscreenchange', updateFsBtnUI);
       document.addEventListener('webkitfullscreenchange', updateFsBtnUI);
       updateFsBtnUI();
-      updateLandscapeBtnUI();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
