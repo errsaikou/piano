@@ -3842,12 +3842,12 @@
         if (!scoreQuizMatchedMidis.has(clickedMidi)) {
           scoreQuizMatchedMidis.add(clickedMidi);
           keyEl.classList.add('quiz-correct');
-          playPianoChord([clickedMidi]);
         }
 
-        // 检查该时刻所有应按下的键是否都已按齐
+        // 检查该时刻所有应按下的键是否都已按齐，按齐后再一起同时发声
         if (scoreQuizMatchedMidis.size >= targets.length) {
           quizLocked = true;
+          playPianoChord(targets, true);
           if (!scoreQuizMomentHasError) {
             quizScore.correct++;
             quizScore.total++;
