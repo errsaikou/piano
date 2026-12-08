@@ -1,4 +1,5 @@
 {
+  "id": "./index.html",
   "name": "钢琴五线谱记谱器",
   "short_name": "钢琴记谱",
   "description": "钢琴88键对照、五线谱多小节记谱、自动播放与听音测验工具",
@@ -10,10 +11,22 @@
   "theme_color": "#181818",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

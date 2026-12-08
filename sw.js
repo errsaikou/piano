@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piano-pwa-v1';
+const CACHE_NAME = 'piano-pwa-v2';
 
 // 核心静态资源（安装时自动预缓存，断网也可直接使用）
 const CORE_ASSETS = [
@@ -6,7 +6,8 @@ const CORE_ASSETS = [
   './index.html',
   './index2.html',
   './manifest.json',
-  './icon.svg'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
