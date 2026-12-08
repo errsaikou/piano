@@ -222,6 +222,59 @@
       border: 1px solid var(--glass-border);
     }
 
+    /* 可折叠胶囊控件（缩放 / 透明 / 调号） */
+    .collapsible-pill {
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .collapsible-toggle {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s ease;
+    }
+
+    .collapsible-toggle:hover {
+      color: var(--cyan) !important;
+    }
+
+    .collapsible-pill.collapsed {
+      gap: 0 !important;
+      padding: 3px 10px !important;
+      cursor: pointer;
+    }
+
+    .collapsible-pill.collapsed:hover {
+      border-color: var(--cyan) !important;
+      background: rgba(0, 240, 255, 0.12) !important;
+      box-shadow: 0 0 8px var(--cyan-glow);
+    }
+
+    .collapsible-pill.collapsed:hover .collapsible-toggle {
+      color: var(--cyan) !important;
+    }
+
+    .collapsible-pill.collapsed .collapsible-body,
+    .collapsible-pill.collapsed .collapsible-colon {
+      display: none !important;
+    }
+
+    /* 测验模式下键盘头部中间按钮组 */
+    .quiz-keyboard-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      -webkit-app-region: no-drag;
+    }
+
+    .quiz-kb-btn {
+      padding: 3px 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 16px;
+      min-height: 26px;
+      line-height: 1.2;
+    }
+
     .key-sig-btn {
       background: var(--btn-bg);
       border: 1px solid var(--glass-border);
@@ -769,11 +822,16 @@
     }
 
     .score-moment-active-bg {
-      fill: rgba(0, 240, 255, 0.14);
-      stroke: rgba(0, 240, 255, 0.45);
-      stroke-width: 1;
+      fill: rgba(0, 240, 255, 0.34);
+      stroke: rgba(0, 240, 255, 0.9);
+      stroke-width: 1.8;
       rx: 6;
       pointer-events: none;
+    }
+
+    body.light-theme .score-moment-active-bg {
+      fill: rgba(2, 132, 199, 0.28);
+      stroke: rgba(2, 132, 199, 0.85);
     }
 
     .score-note-group {
@@ -889,10 +947,10 @@
           <div class="staff-title">钢琴大谱表 (Grand Staff)</div>
           <div class="staff-header-controls">
             <!-- 调号升降号设置 -->
-            <div class="key-sig-controls" title="设置大谱表前方的升降号（调号）">
-              <span style="font-size: 0.74rem; color: var(--text-secondary);">调号:</span>
-              <button class="key-sig-btn" id="btn-key-flat" title="增加降号 / 减少升号">♭</button>
-              <select id="key-signature-select" class="key-sig-select">
+            <div class="key-sig-controls collapsible-pill" title="设置大谱表前方的升降号（调号）">
+              <span class="collapsible-toggle" title="点击收起或展开调号设置" style="font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap;">调号<span class="collapsible-colon">:</span></span>
+              <button class="key-sig-btn collapsible-body" id="btn-key-flat" title="增加降号 / 减少升号">♭</button>
+              <select id="key-signature-select" class="key-sig-select collapsible-body">
                 <option value="-7">7♭ (C♭ / a♭)</option>
                 <option value="-6">6♭ (G♭ / e♭)</option>
                 <option value="-5">5♭ (D♭ / b♭)</option>
@@ -909,15 +967,15 @@
                 <option value="6">6♯ (F♯ / d♯)</option>
                 <option value="7">7♯ (C♯ / a♯)</option>
               </select>
-              <button class="key-sig-btn" id="btn-key-sharp" title="增加升号 / 减少降号">♯</button>
+              <button class="key-sig-btn collapsible-body" id="btn-key-sharp" title="增加升号 / 减少降号">♯</button>
             </div>
             <!-- 五线谱缩放滑块 -->
-            <div class="staff-zoom-controls" title="缩放五线谱显示大小">
-              <label for="staff-zoom-slider"
-                style="font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放:</label>
-              <input type="range" id="staff-zoom-slider" min="40" max="200" value="100" step="5"
+            <div class="staff-zoom-controls collapsible-pill" title="缩放五线谱显示大小">
+              <label for="staff-zoom-slider" class="collapsible-toggle" title="点击收起或展开五线谱缩放"
+                style="font-size: 0.74rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
+              <input type="range" id="staff-zoom-slider" class="collapsible-body" min="40" max="200" value="100" step="5"
                 style="width: 80px; min-width: 50px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
-              <span id="staff-zoom-value"
+              <span id="staff-zoom-value" class="collapsible-body"
                 style="font-size: 0.74rem; color: var(--cyan); min-width: 34px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; text-align: right;">100%</span>
             </div>
           </div>
@@ -1010,15 +1068,19 @@
         <div>
           <span style="font-size: 0.75rem; font-weight: 600;">钢琴对照键盘</span>
         </div>
-        <div class="zoom-slider-container"
+        <div id="quiz-keyboard-actions" class="quiz-keyboard-actions" style="display: none;">
+          <button class="btn quiz-kb-btn" id="btn-quiz-reveal" title="展示当前答案并发出声音">显示</button>
+          <button class="btn quiz-kb-btn" id="btn-quiz-next" title="进入下一节拍/下一题测试">下一个</button>
+        </div>
+        <div class="zoom-slider-container collapsible-pill"
           style="display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; background: var(--surface-pill); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--glass-border);">
-          <label for="keyboard-zoom-slider"
-            style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放:</label>
-          <input type="range" id="keyboard-zoom-slider" min="100" max="500" value="100" step="5"
+          <label for="keyboard-zoom-slider" class="collapsible-toggle" title="点击收起或展开键盘缩放"
+            style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
+          <input type="range" id="keyboard-zoom-slider" class="collapsible-body" min="100" max="500" value="100" step="5"
             style="width: 100px; min-width: 50px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
-          <span id="zoom-value"
+          <span id="zoom-value" class="collapsible-body"
             style="font-size: 0.75rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; margin-right: 4px;">100%</span>
-          <button id="btn-keyboard-lock" title="未锁定键盘拖拽"
+          <button id="btn-keyboard-lock" class="collapsible-body" title="未锁定键盘拖拽"
             style="background: transparent; border: none; padding: 2px; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; outline: none; transition: all 0.2s; -webkit-app-region: no-drag; margin: 0; min-width: auto;">
             <svg id="lock-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
               <path
@@ -1071,13 +1133,13 @@
             <span id="theme-toggle-icon">☾</span>
             <span id="theme-toggle-text">深色</span>
           </button>
-          <div class="opacity-slider-container"
+          <div class="opacity-slider-container collapsible-pill"
             style="display: inline-flex; align-items: center; gap: 4px; background: var(--surface-pill); padding: 4px 8px; border-radius: 20px; border: 1px solid var(--glass-border); height: 28px; box-sizing: border-box;">
-            <label for="practice-opacity-slider"
-              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">透明:</label>
-            <input type="range" id="practice-opacity-slider" min="5" max="100" value="100" step="5"
+            <label for="practice-opacity-slider" class="collapsible-toggle" title="点击收起或展开透明度调节"
+              style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">透明<span class="collapsible-colon">:</span></label>
+            <input type="range" id="practice-opacity-slider" class="collapsible-body" min="5" max="100" value="100" step="5"
               style="width: 50px; min-width: 30px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
-            <span id="opacity-value"
+            <span id="opacity-value" class="collapsible-body"
               style="font-size: 0.75rem; color: var(--cyan); min-width: 28px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0;">100%</span>
           </div>
         </div>
@@ -2850,6 +2912,10 @@
       if (quizScorePanel) {
         quizScorePanel.style.display = quizMode ? 'flex' : 'none';
       }
+      const quizKeyboardActions = document.getElementById('quiz-keyboard-actions');
+      if (quizKeyboardActions) {
+        quizKeyboardActions.style.display = quizMode ? 'inline-flex' : 'none';
+      }
 
       if (btnQuizMode) {
         btnQuizMode.className = quizMode ? 'btn btn-play' : 'btn';
@@ -3856,8 +3922,9 @@
           updateQuizScoreDisplay();
 
           setTimeout(() => {
-            document.querySelectorAll('.white-key.quiz-correct, .black-key.quiz-correct').forEach(k => {
-              k.classList.remove('quiz-correct');
+            document.querySelectorAll('.white-key, .black-key').forEach(k => {
+              clearKeyActiveState(k);
+              k.classList.remove('quiz-correct', 'quiz-wrong');
             });
             scoreQuizMatchedMidis = new Set();
             scoreQuizMomentHasError = false;
@@ -5162,8 +5229,103 @@
       });
     }
 
+    // 初始化可折叠胶囊控件（缩放 / 透明 / 调号）
+    function initCollapsiblePills() {
+      document.querySelectorAll('.collapsible-pill').forEach(pill => {
+        const toggle = pill.querySelector('.collapsible-toggle');
+        if (!toggle) return;
+        toggle.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          pill.classList.toggle('collapsed');
+        });
+        pill.addEventListener('click', (e) => {
+          if (pill.classList.contains('collapsed')) {
+            e.preventDefault();
+            e.stopPropagation();
+            pill.classList.remove('collapsed');
+          }
+        });
+      });
+    }
+
+    // 测验模式下键盘头部中间按钮：「显示」与「下一个」
+    function initQuizKeyboardActions() {
+      const btnReveal = document.getElementById('btn-quiz-reveal');
+      const btnNext = document.getElementById('btn-quiz-next');
+
+      if (btnReveal) {
+        btnReveal.addEventListener('click', () => {
+          if (!quizMode) return;
+
+          // 清除之前琴键上的高亮/正误状态
+          document.querySelectorAll('.white-key, .black-key').forEach(k => {
+            clearKeyActiveState(k);
+            k.classList.remove('quiz-correct', 'quiz-wrong');
+          });
+
+          if (scoreMode) {
+            if (!currentPageMoments.length || scoreQuizMomentIdx >= currentPageMoments.length) return;
+            const moment = currentPageMoments[scoreQuizMomentIdx];
+            const targets = moment.midiNotes || [];
+            if (!targets.length) return;
+
+            targets.forEach(midi => {
+              const keyEl = document.querySelector(`.white-key[data-midi="${midi}"], .black-key[data-midi="${midi}"]`);
+              if (keyEl) {
+                const isBass = moment.heldBassMidis ? moment.heldBassMidis.has(midi) : (midi < 60);
+                setKeyActiveState(keyEl, isBass);
+              }
+            });
+            playPianoChord(targets, true);
+          } else {
+            if (quizTargetMidi === null || quizTargetMidi === undefined) return;
+            const keyEl = document.querySelector(`.white-key[data-midi="${quizTargetMidi}"], .black-key[data-midi="${quizTargetMidi}"]`);
+            if (keyEl) {
+              setKeyActiveState(keyEl, quizTargetMidi < 60);
+            }
+            playPianoChord([quizTargetMidi], true);
+          }
+        });
+      }
+
+      if (btnNext) {
+        btnNext.addEventListener('click', () => {
+          if (!quizMode) return;
+
+          document.querySelectorAll('.white-key, .black-key').forEach(k => {
+            clearKeyActiveState(k);
+            k.classList.remove('quiz-correct', 'quiz-wrong');
+          });
+          quizLocked = false;
+
+          if (scoreMode) {
+            scoreQuizMatchedMidis = new Set();
+            scoreQuizMomentHasError = false;
+
+            if (scoreQuizMomentIdx + 1 < currentPageMoments.length) {
+              scoreQuizMomentIdx++;
+              renderScorePage();
+            } else {
+              const totalMeasures = currentScoreData?.measures?.length || 0;
+              const totalPages = Math.max(1, Math.ceil(totalMeasures / getScorePageCapacity()));
+              if (scoreCurrentPage + 1 < totalPages) {
+                scoreCurrentPage++;
+              }
+              scoreQuizMomentIdx = 0;
+              renderScorePage();
+            }
+          } else {
+            generateQuizNote();
+          }
+        });
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initThemeToggle();
+      initCollapsiblePills();
+      initQuizKeyboardActions();
       initLineRefModal();
       loadLocalScoreCache();
       initKeyboardDOM();
