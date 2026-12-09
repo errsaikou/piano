@@ -1268,10 +1268,11 @@
             <!-- 动态调号（升降号）组 -->
             <g id="key-signature-group"></g>
 
-            <!-- 记谱模式：拍号、小节线、时刻高亮与交互热区 -->
+            <!-- 记谱模式：拍号、小节线、时刻高亮、节拍录制层与交互热区 -->
             <g id="time-signature-group"></g>
             <g id="measure-bars-group"></g>
             <g id="score-highlight-group"></g>
+            <g id="score-record-group" style="pointer-events: none;"></g>
 
             <!-- 动态音符组 -->
             <g id="treble-notes"></g>
@@ -1457,6 +1458,38 @@
             <span style="font-size: 0.78rem; color: var(--text-secondary);">BPM</span>
             <button class="btn btn-play" id="btn-score-play" style="min-width: 82px;">开始播放</button>
             <button class="btn" id="btn-score-play-measure" style="min-width: 82px;" title="从当前选中节拍开始播放该小节剩余部分，播完后恢复选中">播放小节</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">节拍:</div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <select id="metronome-beats-select" class="score-select" title="设置每小节节拍器响几次（0 表示静音）">
+              <option value="0">0 声</option>
+              <option value="1">1 声</option>
+              <option value="2">2 声</option>
+              <option value="3">3 声</option>
+              <option value="4" selected>4 声</option>
+              <option value="6">6 声</option>
+              <option value="8">8 声</option>
+            </select>
+            <select id="metronome-accent-sound" class="score-select" title="设置小节开始时的重拍声音">
+              <option value="di" selected>首拍: 滴</option>
+              <option value="da">首拍: 哒</option>
+              <option value="de">首拍: 嘚</option>
+              <option value="ka">首拍: 咔</option>
+              <option value="dong">首拍: 咚</option>
+            </select>
+            <select id="metronome-sub-sound" class="score-select" title="设置中间节拍与倒计时竖线消失时的声音">
+              <option value="di">中间: 滴</option>
+              <option value="da" selected>中间: 哒</option>
+              <option value="de">中间: 嘚</option>
+              <option value="ka">中间: 咔</option>
+              <option value="dong">中间: 咚</option>
+            </select>
+            <button class="btn btn-play" id="btn-metronome-record" style="min-width: 78px;" title="按节拍器走进度线并记录你的按键时段到五线谱上">开始记拍</button>
+            <button class="btn" id="btn-metronome-clear" style="min-width: 78px;" title="清空五线谱上所有已录制的按键记录">清空记录</button>
+            <button class="btn" id="btn-metronome-live" title="开启后记拍过程中实时显示参考竖线与按键记录；关闭则结束后再统一显示">实时显示</button>
           </div>
         </div>
 
@@ -1705,6 +1738,13 @@
     const timeSigGroup = document.getElementById('time-signature-group');
     const measureBarsGroup = document.getElementById('measure-bars-group');
     const scoreHighlightGroup = document.getElementById('score-highlight-group');
+    const scoreRecordGroup = document.getElementById('score-record-group');
+    const metronomeBeatsSelect = document.getElementById('metronome-beats-select');
+    const metronomeAccentSoundSelect = document.getElementById('metronome-accent-sound');
+    const metronomeSubSoundSelect = document.getElementById('metronome-sub-sound');
+    const btnMetronomeRecord = document.getElementById('btn-metronome-record');
+    const btnMetronomeClear = document.getElementById('btn-metronome-clear');
+    const btnMetronomeLive = document.getElementById('btn-metronome-live');
     const keySigSelect = document.getElementById('key-signature-select');
     const btnKeyFlat = document.getElementById('btn-key-flat');
     const btnKeySharp = document.getElementById('btn-key-sharp');
@@ -2446,6 +2486,503 @@
     // 手动按住琴键时的持续发声节点池（按 pointerId 索引，支持多指同时按住与独立松开止音/熄灯）
     const activeHeldNotes = new Map();
 
+    // 节拍器与五线谱按键时段录制状态
+    const METRONOME_AUDIO_DELAY_MS = 400; // 节拍声音提前量（视觉进度线相对声音延后 ms，数值越大声音越早）
+    let isMetronomeRecording = false;
+    let isMetronomeCountdown = false;
+    let metronomeCountdownTimer = null;
+    let metronomeVisualTimers = [];
+    let metronomeRafId = null;
+    let metronomeAudioAbsBeat = 0;
+    let metronomeCurrentAbsBeat = 0;
+    let metronomeStartAbsBeat = 0;
+    let metronomeExpectedVisualStartTs = 0;
+    let metronomeMaxAbsBeat = 0;
+    let metronomeLastTs = 0;
+    let metronomeLastTickIndex = -1;
+    let metronomeLiveDisplay = false;
+    let recordedKeyStrokes = [];
+
+    let metronomeNoiseBuffer = null;
+
+    function getMetronomeNoiseBuffer(ctx) {
+      if (metronomeNoiseBuffer && metronomeNoiseBuffer.sampleRate === ctx.sampleRate) {
+        return metronomeNoiseBuffer;
+      }
+      const len = Math.floor(ctx.sampleRate * 0.035);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      }
+      metronomeNoiseBuffer = buf;
+      return buf;
+    }
+
+    function playMetronomeSoundByType(soundType, isAccent = false) {
+      try {
+        const ctx = ensureAudioEngine();
+        const now = ctx.currentTime;
+        const boost = isAccent ? 1.2 : 0.88;
+
+        if (soundType === 'ka') {
+          // 咔：纯高频响板/闭音踩镲式超干脆短促咔嗒声（无音高感，辨识度极高）
+          const src = ctx.createBufferSource();
+          src.buffer = getMetronomeNoiseBuffer(ctx);
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(3400, now);
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(isAccent ? 5400 : 4400, now);
+          bp.Q.setValueAtTime(1.6, now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.65 * boost, now + 0.001);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+
+          src.connect(hp);
+          hp.connect(bp);
+          bp.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+          src.stop(now + 0.024);
+          src.onended = () => {
+            try { src.disconnect(); hp.disconnect(); bp.disconnect(); gain.disconnect(); } catch (_) {}
+          };
+          return;
+        }
+
+        if (soundType === 'da') {
+          // 哒：经典机械节拍器硬木脆响（锐利瞬态 + 中高频硬木共鸣）
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const bp = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc1.type = 'triangle';
+          osc2.type = 'square';
+          osc1.frequency.setValueAtTime(isAccent ? 1180 : 940, now);
+          osc1.frequency.exponentialRampToValueAtTime(isAccent ? 720 : 560, now + 0.025);
+          osc2.frequency.setValueAtTime(isAccent ? 2360 : 1880, now);
+          osc2.frequency.exponentialRampToValueAtTime(isAccent ? 1400 : 1100, now + 0.015);
+
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(isAccent ? 1600 : 1300, now);
+          bp.Q.setValueAtTime(2.2, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.45 * boost, now + 0.0015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+
+          const g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.32, now);
+
+          osc1.connect(bp);
+          osc2.connect(g2);
+          g2.connect(bp);
+          bp.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.038);
+          osc2.stop(now + 0.025);
+          osc1.onended = () => {
+            try { osc1.disconnect(); osc2.disconnect(); g2.disconnect(); bp.disconnect(); gain.disconnect(); } catch (_) {}
+          };
+          return;
+        }
+
+        if (soundType === 'de') {
+          // 嘚：空心木鱼/梆子圆润腔体共鸣声（中频高Q共鸣 + 较长木质余韵）
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const g2 = ctx.createGain();
+          const gain = ctx.createGain();
+          const baseF = isAccent ? 660 : 520;
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(baseF * 1.06, now);
+          osc1.frequency.exponentialRampToValueAtTime(baseF, now + 0.018);
+          osc2.frequency.setValueAtTime(baseF * 1.498, now); // 空心木鱼特有的非整数/五度腔体泛音
+          g2.gain.setValueAtTime(0.28, now);
+          g2.gain.exponentialRampToValueAtTime(0.01, now + 0.045);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.46 * boost, now + 0.0025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+
+          osc1.connect(gain);
+          osc2.connect(g2);
+          g2.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.105);
+          osc2.stop(now + 0.06);
+          osc1.onended = () => {
+            try { osc1.disconnect(); osc2.disconnect(); g2.disconnect(); gain.disconnect(); } catch (_) {}
+          };
+          return;
+        }
+
+        if (soundType === 'dong') {
+          // 咚：低沉浑厚鼓点（深度低频下潜 + 饱满余振）
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(isAccent ? 195 : 155, now);
+          osc.frequency.exponentialRampToValueAtTime(isAccent ? 68 : 56, now + 0.11);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.58 * boost, now + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.145);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.155);
+          osc.onended = () => {
+            try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+          };
+          return;
+        }
+
+        // 默认 di（滴）：清亮平直的电子节拍器高音（不滑音，清脆锐利）
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isAccent ? 2080 : 1560, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.28 * boost, now + 0.002);
+        gain.gain.setValueAtTime(0.26 * boost, now + 0.022);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
+      } catch (_) {}
+    }
+
+    function playMetronomeClick(isAccent = false) {
+      const soundType = isAccent
+        ? (metronomeAccentSoundSelect ? metronomeAccentSoundSelect.value : 'di')
+        : (metronomeSubSoundSelect ? metronomeSubSoundSelect.value : 'da');
+      playMetronomeSoundByType(soundType, isAccent);
+    }
+
+    function recordKeyStrokeDown(midi, pointerId) {
+      if (!isMetronomeRecording) return;
+      // 同一 pointerId 若有未结束记录先收尾
+      recordKeyStrokeUp(pointerId);
+
+      let startBeatPos = metronomeCurrentAbsBeat;
+      if (isMetronomeCountdown) {
+        // 倒计时期间提前按下也计入：换算为相对正式起拍的提前拍数（最多显示提前 0.45 拍），保持按住即可无缝延续
+        const msPerBeat = 60000 / getCurrentTempoBpm();
+        const earlyMs = Math.max(0, metronomeExpectedVisualStartTs - performance.now());
+        const earlyBeats = Math.min(0.45, earlyMs / msPerBeat);
+        startBeatPos = metronomeStartAbsBeat - earlyBeats;
+      }
+
+      recordedKeyStrokes.push({
+        midi,
+        absStartBeat: startBeatPos,
+        absEndBeat: startBeatPos,
+        active: true,
+        pointerId
+      });
+      renderRecordedKeyStrokes();
+    }
+
+    function recordKeyStrokeUp(pointerId) {
+      let changed = false;
+      for (let i = recordedKeyStrokes.length - 1; i >= 0; i--) {
+        const s = recordedKeyStrokes[i];
+        if (s.active && (pointerId === null || s.pointerId === pointerId)) {
+          let endBeatPos = metronomeCurrentAbsBeat;
+          if (isMetronomeCountdown) {
+            const msPerBeat = 60000 / getCurrentTempoBpm();
+            const earlyMs = Math.max(0, metronomeExpectedVisualStartTs - performance.now());
+            const earlyBeats = Math.min(0.45, earlyMs / msPerBeat);
+            endBeatPos = metronomeStartAbsBeat - earlyBeats;
+          }
+          s.absEndBeat = Math.max(s.absStartBeat + 0.08, endBeatPos);
+          s.active = false;
+          changed = true;
+          if (pointerId !== null) break;
+        }
+      }
+      if (changed) {
+        renderRecordedKeyStrokes();
+      }
+    }
+
+    function renderRecordedKeyStrokes() {
+      if (!scoreRecordGroup) return;
+      scoreRecordGroup.innerHTML = '';
+      // 未开启实时显示时，记拍进行中暂不绘制，等到结束记拍后再统一展示在五线谱上
+      if (!scoreMode || (isMetronomeRecording && !metronomeLiveDisplay) || !scorePageLayout || !recordedKeyStrokes.length) return;
+
+      const { startMeasureIdx, count, colsPerRow, actualRows, contentStartX, rightX, measureWidth, beatsPerMeasure } = scorePageLayout;
+      if (!beatsPerMeasure || !count) return;
+      const ns = 'http://www.w3.org/2000/svg';
+
+      const pageMinBeat = startMeasureIdx * beatsPerMeasure - 0.5;
+      const pageMaxBeat = (startMeasureIdx + count) * beatsPerMeasure - 0.5;
+
+      recordedKeyStrokes.forEach(stroke => {
+        const sStart = stroke.absStartBeat;
+        const sEnd = stroke.active ? Math.max(sStart + 0.06, metronomeCurrentAbsBeat) : Math.max(sStart + 0.08, stroke.absEndBeat);
+        if (sEnd <= pageMinBeat || sStart >= pageMaxBeat) return;
+
+        const isTreble = stroke.midi >= 60;
+        const step = getWhiteStep(stroke.midi);
+        const localCy = Math.max(48, Math.min(298, stepToY(step, isTreble)));
+        const barFill = isTreble ? 'rgba(0, 240, 255, 0.36)' : 'rgba(255, 0, 127, 0.36)';
+        const barStroke = isTreble ? '#00f0ff' : '#ff007f';
+
+        // 按行连续映射 X 坐标，确保同一行内跨小节长按完全连贯不断裂
+        for (let rowIdx = 0; rowIdx < actualRows; rowIdx++) {
+          const rowStartM = startMeasureIdx + rowIdx * colsPerRow;
+          const rowMeasureCount = Math.min(colsPerRow, count - rowIdx * colsPerRow);
+          if (rowMeasureCount <= 0) continue;
+
+          const rowBaseBeat = rowStartM * beatsPerMeasure;
+          const rowMinBeat = rowBaseBeat - 0.5;
+          const rowMaxBeat = rowBaseBeat + rowMeasureCount * beatsPerMeasure - 0.5;
+          if (sEnd <= rowMinBeat || sStart >= rowMaxBeat) continue;
+
+          const segStart = Math.max(rowMinBeat, sStart);
+          const segEnd = Math.min(rowMaxBeat, sEnd);
+          const rowRightX = Math.min(rightX, contentStartX + rowMeasureCount * measureWidth);
+          const rowY = rowIdx * STAFF_ROW_STRIDE;
+
+          const rawX1 = contentStartX + ((segStart - rowBaseBeat + 0.5) / beatsPerMeasure) * measureWidth;
+          const rawX2 = contentStartX + ((segEnd - rowBaseBeat + 0.5) / beatsPerMeasure) * measureWidth;
+          const x1 = Math.max(contentStartX, Math.min(rowRightX - 3, rawX1));
+          const x2 = Math.max(x1 + 5, Math.min(rowRightX, rawX2));
+          const cy = rowY + localCy;
+
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('x', x1.toFixed(2));
+          rect.setAttribute('y', (cy - 6).toFixed(2));
+          rect.setAttribute('width', (x2 - x1).toFixed(2));
+          rect.setAttribute('height', '12');
+          rect.setAttribute('rx', '4');
+          rect.setAttribute('fill', barFill);
+          rect.setAttribute('stroke', barStroke);
+          rect.setAttribute('stroke-width', '0.9');
+          scoreRecordGroup.appendChild(rect);
+
+          // 在真实起音落点画一条清晰的高亮竖线，方便核对节拍是否对齐或错位
+          if (sStart >= rowMinBeat - 1e-6 && sStart < rowMaxBeat) {
+            const onsetLine = document.createElementNS(ns, 'line');
+            onsetLine.setAttribute('x1', x1.toFixed(2));
+            onsetLine.setAttribute('x2', x1.toFixed(2));
+            onsetLine.setAttribute('y1', (cy - 9).toFixed(2));
+            onsetLine.setAttribute('y2', (cy + 9).toFixed(2));
+            onsetLine.setAttribute('stroke', barStroke);
+            onsetLine.setAttribute('stroke-width', '2.4');
+            onsetLine.setAttribute('stroke-linecap', 'round');
+            scoreRecordGroup.appendChild(onsetLine);
+          }
+        }
+      });
+    }
+
+    function updateMetronomeButtonUI() {
+      if (!btnMetronomeRecord) return;
+      if (isMetronomeRecording) {
+        btnMetronomeRecord.textContent = '停止记拍';
+        btnMetronomeRecord.className = 'btn active';
+      } else {
+        btnMetronomeRecord.textContent = '开始记拍';
+        btnMetronomeRecord.className = 'btn btn-play';
+      }
+    }
+
+    function stopMetronomeRecord() {
+      if (metronomeCountdownTimer !== null) {
+        clearTimeout(metronomeCountdownTimer);
+        metronomeCountdownTimer = null;
+      }
+      metronomeVisualTimers.forEach(t => clearTimeout(t));
+      metronomeVisualTimers = [];
+      if (metronomeRafId !== null) {
+        cancelAnimationFrame(metronomeRafId);
+        metronomeRafId = null;
+      }
+      if (isMetronomeRecording) {
+        recordKeyStrokeUp(null);
+      }
+      isMetronomeRecording = false;
+      isMetronomeCountdown = false;
+      metronomeLastTickIndex = -1;
+      hideScoreCountdownLines();
+      if (!isScorePlaying && scorePlayheadLine) {
+        scorePlayheadLine.style.display = 'none';
+      }
+      updateMetronomeButtonUI();
+      renderRecordedKeyStrokes();
+    }
+
+    function startMetronomeRecord() {
+      if (!scoreMode || !currentScoreData || !Array.isArray(currentScoreData.measures) || !currentScoreData.measures.length) return;
+      if (quizMode) {
+        toggleQuizMode();
+      }
+      stopScorePlayback();
+      stopMetronomeRecord();
+      // 再次开始记拍时自动清空上一次的录制记录
+      recordedKeyStrokes = [];
+
+      const { beatsPerMeasure } = parseTimeSignature(currentScoreData.timeSignature);
+      const totalMeasures = currentScoreData.measures.length;
+      const pageCapacity = getScorePageCapacity();
+
+      // 与开始播放一致：有选中小节/时刻则从选中位置开始，否则从当前页第 1 小节开头开始
+      let startAbsBeat = scoreCurrentPage * pageCapacity * beatsPerMeasure;
+      let startMeasureIdx = scoreCurrentPage * pageCapacity;
+      if (selectedScoreMomentIdx >= 0 && selectedScoreMomentIdx < currentPageMoments.length) {
+        const sel = currentPageMoments[selectedScoreMomentIdx];
+        startMeasureIdx = sel.measureIdx;
+        startAbsBeat = sel.measureIdx * beatsPerMeasure + sel.beat;
+      }
+
+      metronomeStartAbsBeat = startAbsBeat;
+      metronomeCurrentAbsBeat = startAbsBeat;
+      metronomeMaxAbsBeat = totalMeasures * beatsPerMeasure;
+      metronomeLastTickIndex = -1;
+      const initBeatMs = 60000 / getCurrentTempoBpm();
+      metronomeExpectedVisualStartTs = performance.now() + initBeatMs * 3 + METRONOME_AUDIO_DELAY_MS;
+      isMetronomeRecording = true;
+      isMetronomeCountdown = true;
+      updateMetronomeButtonUI();
+      ensureAudioEngine();
+
+      // 隐藏静态选中框，确保处于起始所在页
+      selectedScoreMomentIdx = -1;
+      const targetPage = Math.floor(startMeasureIdx / pageCapacity);
+      if (targetPage !== scoreCurrentPage) {
+        scoreCurrentPage = targetPage;
+      }
+      renderScorePage();
+
+      const getClicksPerMeasure = () => {
+        const v = metronomeBeatsSelect ? parseInt(metronomeBeatsSelect.value, 10) : 4;
+        return Number.isFinite(v) && v >= 0 ? v : 4;
+      };
+
+      const startMovingLoop = () => {
+        if (!isMetronomeRecording) return;
+        isMetronomeCountdown = false;
+        metronomeAudioAbsBeat = startAbsBeat;
+        metronomeCurrentAbsBeat = startAbsBeat;
+        metronomeLastTs = performance.now();
+
+        const clicksInit = getClicksPerMeasure();
+        if (clicksInit > 0) {
+          const stepBeatInit = beatsPerMeasure / clicksInit;
+          const initTick = Math.floor((metronomeAudioAbsBeat + 1e-6) / stepBeatInit);
+          metronomeLastTickIndex = initTick;
+          // 只有起始位置正好落在节拍点上时立刻响首拍
+          const frac = Math.abs(metronomeAudioAbsBeat / stepBeatInit - Math.round(metronomeAudioAbsBeat / stepBeatInit));
+          if (frac < 0.05) {
+            playMetronomeClick((initTick % clicksInit) === 0);
+          }
+        }
+
+        const tick = (now) => {
+          if (!isMetronomeRecording) return;
+          const dtMs = Math.max(0, now - metronomeLastTs);
+          metronomeLastTs = now;
+          const msPerBeat = 60000 / getCurrentTempoBpm();
+          const leadBeats = METRONOME_AUDIO_DELAY_MS / msPerBeat;
+
+          // 声音时间轴立刻匀速前进；内部节拍时间相对声音延后 METRONOME_AUDIO_DELAY_MS
+          metronomeAudioAbsBeat += dtMs / msPerBeat;
+          const visualStarted = metronomeAudioAbsBeat >= startAbsBeat + leadBeats;
+          metronomeCurrentAbsBeat = Math.min(
+            metronomeMaxAbsBeat,
+            Math.max(startAbsBeat, metronomeAudioAbsBeat - leadBeats)
+          );
+
+          // 跨页自动翻页
+          const curMIdx = Math.min(totalMeasures - 1, Math.floor(metronomeCurrentAbsBeat / beatsPerMeasure));
+          const curPage = Math.floor(curMIdx / pageCapacity);
+          if (curPage !== scoreCurrentPage) {
+            scoreCurrentPage = curPage;
+            renderScorePage();
+          }
+
+          // 按声音时间轴触发节拍器声音
+          const clicks = getClicksPerMeasure();
+          if (clicks > 0 && metronomeAudioAbsBeat < metronomeMaxAbsBeat - 1e-6) {
+            const stepBeat = beatsPerMeasure / clicks;
+            const curTickIdx = Math.floor((metronomeAudioAbsBeat + 1e-6) / stepBeat);
+            if (curTickIdx > metronomeLastTickIndex) {
+              metronomeLastTickIndex = curTickIdx;
+              playMetronomeClick((curTickIdx % clicks) === 0);
+            }
+          }
+
+          // 开启「实时显示」时，实时显示参考竖线与正在按下的记录条
+          if (metronomeLiveDisplay) {
+            if (visualStarted) {
+              updateScorePlayheadPosition(metronomeCurrentAbsBeat);
+            }
+            if (recordedKeyStrokes.some(s => s.active)) {
+              renderRecordedKeyStrokes();
+            }
+          } else if (!isScorePlaying && scorePlayheadLine) {
+            scorePlayheadLine.style.display = 'none';
+          }
+
+          if (metronomeCurrentAbsBeat >= metronomeMaxAbsBeat - 1e-4) {
+            stopMetronomeRecord();
+            return;
+          }
+          metronomeRafId = requestAnimationFrame(tick);
+        };
+
+        metronomeRafId = requestAnimationFrame(tick);
+      };
+
+      // 3 根倒计时竖线：与正式节拍采用同一套 METRONOME_AUDIO_DELAY_MS 音画延时补偿
+      // 声音先发，经 METRONOME_AUDIO_DELAY_MS 后对应竖线同步消失，听觉与视觉完全合一
+      showScoreCountdownLines(startAbsBeat, 3);
+      const runCountdown = (remaining) => {
+        if (!isMetronomeRecording) return;
+        if (remaining <= 0) {
+          startMovingLoop();
+          return;
+        }
+        if (getClicksPerMeasure() > 0) {
+          playMetronomeClick(false);
+        }
+        const nextCount = remaining - 1;
+        const visualTimer = setTimeout(() => {
+          if (!isMetronomeRecording) return;
+          if (nextCount > 0) {
+            showScoreCountdownLines(startAbsBeat, nextCount);
+          } else {
+            hideScoreCountdownLines();
+          }
+        }, METRONOME_AUDIO_DELAY_MS);
+        metronomeVisualTimers.push(visualTimer);
+
+        const beatIntervalMs = 60000 / getCurrentTempoBpm();
+        metronomeCountdownTimer = setTimeout(() => runCountdown(remaining - 1), beatIntervalMs);
+      };
+
+      runCountdown(3);
+    }
+
     function startHeldPianoNote(midi, pointerId, keyEl = null) {
       const noteInfo = pianoKeysMap[midi];
       if (!noteInfo) return;
@@ -2454,6 +2991,9 @@
       if (activeHeldNotes.has(pointerId)) {
         releaseHeldPianoNote(pointerId);
       }
+
+      // 节拍录制进行中时，记录本次按键起始时刻
+      recordKeyStrokeDown(midi, pointerId);
 
       // 静音状态下也记录按下的 keyEl，保证松开时同样熄灭高亮
       if (!autoPlayAudio) {
@@ -2574,7 +3114,8 @@
       entry.released = true;
       activeHeldNotes.delete(pointerId);
 
-      // 松开琴键后自动清除该琴键的高亮位置标记
+      // 松开琴键后自动清除该琴键的高亮位置标记，并收尾节拍录制条
+      recordKeyStrokeUp(pointerId);
       if (entry.keyEl) {
         clearKeyActiveState(entry.keyEl);
       }
@@ -3308,6 +3849,7 @@
 
     function toggleQuizMode() {
       stopScorePlayback();
+      stopMetronomeRecord();
       quizMode = !quizMode;
       updateControlPanelsVisibility();
 
@@ -3503,6 +4045,7 @@
       if (timeSigGroup) timeSigGroup.innerHTML = '';
       if (measureBarsGroup) measureBarsGroup.innerHTML = '';
       if (scoreHighlightGroup) scoreHighlightGroup.innerHTML = '';
+      if (scoreRecordGroup) scoreRecordGroup.innerHTML = '';
     }
 
     // 为多行记谱模式绘制第 2~N 行的大谱表底图（花括号、五线谱横线、高低音谱号、调号）
@@ -4195,6 +4738,7 @@
       }
 
       updateScorePageUI();
+      renderRecordedKeyStrokes();
     }
 
     // 绘制同音延音弧线（Tie）
@@ -4402,6 +4946,10 @@
     // 应用一份已解析的曲谱 JSON 数据
     function applyScoreData(data, keepPage = false) {
       stopScorePlayback();
+      stopMetronomeRecord();
+      if (!keepPage) {
+        recordedKeyStrokes = [];
+      }
       if (!data || data.error) {
         console.error('加载曲谱失败:', data?.error);
         return;
@@ -4655,7 +5203,7 @@
     }
 
     function updateScorePlayheadPosition(absBeat) {
-      if (!scorePlayheadLine || !scorePageLayout || !isScorePlaying) return;
+      if (!scorePlayheadLine || !scorePageLayout || (!isScorePlaying && !isMetronomeRecording)) return;
       const coords = getScoreAbsBeatCoords(absBeat);
       if (!coords) return;
       scorePlayheadLine.setAttribute('x1', coords.x.toFixed(2));
@@ -4722,6 +5270,7 @@
       if (allMoments.length === 0) return;
 
       stopScorePlayback();
+      stopMetronomeRecord();
 
       let startIdx = -1;
       let playQueue = allMoments;
@@ -4784,6 +5333,7 @@
         if (!isScorePlaying) return;
         if (idx >= playQueue.length) {
           stopScorePlayback();
+      stopMetronomeRecord();
           return;
         }
 
@@ -4843,6 +5393,7 @@
             const wasMeasureMode = scorePlayMode === 'measure';
             const shouldRestore = wasMeasureMode && restoreMomentIdx >= 0;
             stopScorePlayback();
+      stopMetronomeRecord();
             if (shouldRestore && scoreMode && !quizMode && scoreCurrentPage === restorePage) {
               selectScoreMoment(restoreMomentIdx, true, true);
             } else if (!wasMeasureMode && scoreMode && !quizMode) {
@@ -5081,6 +5632,7 @@
     // 切换记谱模式开关
     async function toggleScoreMode() {
       stopScorePlayback();
+      stopMetronomeRecord();
       scoreMode = !scoreMode;
       updateControlPanelsVisibility();
 
@@ -5171,6 +5723,7 @@
         btnScorePlay.addEventListener('click', () => {
           if (isScorePlaying && scorePlayMode === 'full') {
             stopScorePlayback();
+      stopMetronomeRecord();
           } else {
             startScorePlayback('full');
           }
@@ -5180,6 +5733,7 @@
         btnScorePlayMeasure.addEventListener('click', () => {
           if (isScorePlaying && scorePlayMode === 'measure') {
             stopScorePlayback();
+      stopMetronomeRecord();
           } else {
             startScorePlayback('measure');
           }
@@ -5188,6 +5742,7 @@
       if (scoreMeasuresSelect) {
         scoreMeasuresSelect.addEventListener('change', (e) => {
           stopScorePlayback();
+      stopMetronomeRecord();
           scoreMeasuresPerPage = Math.max(1, Math.min(8, parseInt(e.target.value, 10) || 4));
           scoreCurrentPage = 0;
           selectedScoreMomentIdx = -1;
@@ -5203,6 +5758,7 @@
       if (btnScorePrev) {
         btnScorePrev.addEventListener('click', () => {
           stopScorePlayback();
+      stopMetronomeRecord();
           if (scoreCurrentPage > 0) {
             scoreCurrentPage--;
             selectedScoreMomentIdx = -1;
@@ -5218,6 +5774,7 @@
       if (scoreRowsSelect) {
         scoreRowsSelect.addEventListener('change', (e) => {
           stopScorePlayback();
+      stopMetronomeRecord();
           scoreRowsPerPage = Math.max(1, Math.min(8, parseInt(e.target.value, 10) || 1));
           scoreCurrentPage = 0;
           selectedScoreMomentIdx = -1;
@@ -5233,6 +5790,7 @@
       if (btnScoreNext) {
         btnScoreNext.addEventListener('click', () => {
           stopScorePlayback();
+      stopMetronomeRecord();
           const totalMeasures = currentScoreData?.measures?.length || 0;
           const totalPages = Math.max(1, Math.ceil(totalMeasures / getScorePageCapacity()));
           if (scoreCurrentPage + 1 < totalPages) {
@@ -5264,6 +5822,7 @@
 
       const onClefToggled = () => {
         stopScorePlayback();
+      stopMetronomeRecord();
         updateClefSelectionUI();
         if (scoreMode) {
           selectedScoreMomentIdx = -1;
@@ -5480,6 +6039,7 @@
         staffZoom: staffZoomSlider ? (parseInt(staffZoomSlider.value, 10) || 100) : 100,
         keyboardZoom: keyboardZoomSlider ? (parseInt(keyboardZoomSlider.value, 10) || 100) : 100,
         keyboardHeight: keyboardHeightSlider ? (parseInt(keyboardHeightSlider.value, 10) || 100) : 100,
+        metronomeLiveDisplay: Boolean(metronomeLiveDisplay),
         keySkins: {
           dark: { white: customKeySkins.dark.white, black: customKeySkins.dark.black },
           light: { white: customKeySkins.light.white, black: customKeySkins.light.black }
@@ -5552,6 +6112,12 @@
         if (keyboardHeightSlider) keyboardHeightSlider.value = String(kh);
         if (keyboardHeightValue) keyboardHeightValue.textContent = kh + '%';
         document.documentElement.style.setProperty('--white-key-aspect', (5.2 * kh / 100).toFixed(3));
+      }
+      if (typeof settings.metronomeLiveDisplay === 'boolean') {
+        metronomeLiveDisplay = settings.metronomeLiveDisplay;
+        if (btnMetronomeLive) {
+          btnMetronomeLive.classList.toggle('active', metronomeLiveDisplay);
+        }
       }
     }
 
@@ -6015,12 +6581,53 @@
       }
     }
 
+    function initMetronomeEvents() {
+      if (btnMetronomeRecord) {
+        btnMetronomeRecord.addEventListener('click', () => {
+          if (isMetronomeRecording) {
+            stopMetronomeRecord();
+          } else {
+            startMetronomeRecord();
+          }
+        });
+      }
+      if (btnMetronomeClear) {
+        btnMetronomeClear.addEventListener('click', () => {
+          recordedKeyStrokes = [];
+          renderRecordedKeyStrokes();
+        });
+      }
+      if (btnMetronomeLive) {
+        btnMetronomeLive.classList.toggle('active', metronomeLiveDisplay);
+        btnMetronomeLive.addEventListener('click', () => {
+          metronomeLiveDisplay = !metronomeLiveDisplay;
+          btnMetronomeLive.classList.toggle('active', metronomeLiveDisplay);
+          if (isMetronomeRecording && !metronomeLiveDisplay && !isScorePlaying && scorePlayheadLine) {
+            scorePlayheadLine.style.display = 'none';
+          }
+          renderRecordedKeyStrokes();
+          persistUserSettings();
+        });
+      }
+      if (metronomeAccentSoundSelect) {
+        metronomeAccentSoundSelect.addEventListener('change', () => {
+          playMetronomeClick(true);
+        });
+      }
+      if (metronomeSubSoundSelect) {
+        metronomeSubSoundSelect.addEventListener('change', () => {
+          playMetronomeClick(false);
+        });
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initThemeToggle();
       initKeySkinControls();
       initCollapsiblePills();
       initQuizKeyboardActions();
       initStaffSidePageButtons();
+      initMetronomeEvents();
       initFullscreenAndLandscape();
       initPywebviewWindowResize();
       initLineRefModal();
