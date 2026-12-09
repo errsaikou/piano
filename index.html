@@ -181,8 +181,34 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 2px;
+      -webkit-app-region: no-drag;
+    }
+
+    .staff-drag-spacer {
+      flex: 1;
+      min-width: 16px;
+      align-self: stretch;
+      cursor: move;
       -webkit-app-region: drag;
     }
+
+    /* pywebview 无边框窗口边缘缩放热区（仅桌面端启用） */
+    .win-resize-handle {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      background: transparent;
+      -webkit-app-region: no-drag;
+    }
+    body.pywebview-desktop .win-resize-handle { display: block; }
+    .win-resize-top { top: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+    .win-resize-bottom { bottom: 0; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+    .win-resize-left { left: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+    .win-resize-right { right: 0; top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+    .win-resize-top-left { top: 0; left: 0; width: 10px; height: 10px; cursor: nwse-resize; }
+    .win-resize-top-right { top: 0; right: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+    .win-resize-bottom-left { bottom: 0; left: 0; width: 10px; height: 10px; cursor: nesw-resize; }
+    .win-resize-bottom-right { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
 
     .staff-header-controls {
       display: flex;
@@ -214,6 +240,8 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      cursor: move;
+      -webkit-app-region: drag;
     }
 
     .staff-title::before {
@@ -1076,8 +1104,9 @@
     <!-- 1. 合并后的钢琴大谱表（高音 + 低音 + 调号升降号） -->
     <div class="all-staff">
       <div class="staff-container">
-        <div class="staff-header pywebview-drag-region">
-          <div class="staff-title">钢琴大谱表</div>
+        <div class="staff-header">
+          <div class="staff-title pywebview-drag-region">钢琴大谱表</div>
+          <div class="staff-drag-spacer pywebview-drag-region"></div>
           <div class="staff-header-controls">
             <!-- 调号升降号设置 -->
             <div class="key-sig-controls collapsible-pill collapsed" title="设置大谱表前方的升降号（调号）">
@@ -3780,8 +3809,20 @@
           mLabel.setAttribute('font-size', '18');
           mLabel.setAttribute('font-weight', '700');
           mLabel.setAttribute('fill', 'var(--measure-num-color)');
+          mLabel.setAttribute('pointer-events', 'none');
           mLabel.textContent = String(measureNum);
           rowBarsG.appendChild(mLabel);
+
+          // 整小节点击热区（放在各节拍热区底层：点具体拍切到该拍，点小节空白处切到该小节第1拍）
+          const measureHitRect = document.createElementNS(ns, 'rect');
+          measureHitRect.setAttribute('x', mStartX);
+          measureHitRect.setAttribute('y', '30');
+          measureHitRect.setAttribute('width', measureWidth);
+          measureHitRect.setAttribute('height', '276');
+          measureHitRect.setAttribute('fill', 'transparent');
+          measureHitRect.style.cursor = 'pointer';
+          rowHighlightG.appendChild(measureHitRect);
+          let firstMomentIdxInMeasure = -1;
 
           const trebleEvents = Array.isArray(measure.treble) ? measure.treble : [];
           const bassEvents = Array.isArray(measure.bass) ? measure.bass : [];
@@ -3861,6 +3902,10 @@
             let momentIdx = -1;
             if (midiNotes.length > 0) {
               momentIdx = currentPageMoments.length;
+              if (firstMomentIdxInMeasure === -1) {
+                firstMomentIdxInMeasure = momentIdx;
+                measureHitRect.setAttribute('data-moment-idx', String(momentIdx));
+              }
               currentPageMoments.push({
                 measureIdx: startIdx + localIdx,
                 measureNum,
@@ -5034,11 +5079,24 @@
       const grandSvg = document.getElementById('grand-staff-svg');
       if (grandSvg) {
         grandSvg.addEventListener('click', (e) => {
-          if (!scoreMode || quizMode) return;
+          if (!scoreMode) return;
           const target = e.target.closest('[data-moment-idx]');
           if (!target) return;
           const idx = parseInt(target.getAttribute('data-moment-idx'), 10);
-          if (!Number.isNaN(idx) && idx >= 0) {
+          if (Number.isNaN(idx) || idx < 0 || idx >= currentPageMoments.length) return;
+
+          if (quizMode) {
+            // 记谱 + 测验模式：点击对应小节/节拍直接切换当前测验光标
+            scoreQuizMomentIdx = idx;
+            scoreQuizMatchedMidis = new Set();
+            scoreQuizMomentHasError = false;
+            quizLocked = false;
+            document.querySelectorAll('.white-key, .black-key').forEach(k => {
+              clearKeyActiveState(k);
+              k.classList.remove('quiz-correct', 'quiz-wrong');
+            });
+            renderScorePage();
+          } else {
             selectScoreMoment(idx);
           }
         });
@@ -5560,7 +5618,7 @@
             targets.forEach(midi => {
               const keyEl = document.querySelector(`.white-key[data-midi="${midi}"], .black-key[data-midi="${midi}"]`);
               if (keyEl) {
-                const isBass = moment.heldBassMidis ? moment.heldBassMidis.has(midi) : (midi < 60);
+                const isBass = Array.isArray(moment.heldBassMidis) ? moment.heldBassMidis.includes(midi) : (midi < 60);
                 setKeyActiveState(keyEl, isBass);
               }
             });
@@ -5662,12 +5720,39 @@
       updateFsBtnUI();
     }
 
+    // 初始化 pywebview 桌面无边框窗口的四边/四角自由拖拽缩放
+    function initPywebviewWindowResize() {
+      const dirs = ['top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
+      const activate = () => {
+        if (!window.pywebview || !window.pywebview.api || typeof window.pywebview.api.start_resize !== 'function') {
+          return;
+        }
+        document.body.classList.add('pywebview-desktop');
+        if (document.querySelector('.win-resize-handle')) return;
+        dirs.forEach((dir) => {
+          const el = document.createElement('div');
+          el.className = `win-resize-handle win-resize-${dir}`;
+          el.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            window.pywebview.api.start_resize(dir);
+          });
+          document.body.appendChild(el);
+        });
+      };
+
+      activate();
+      window.addEventListener('pywebviewready', activate);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initThemeToggle();
       initKeySkinControls();
       initCollapsiblePills();
       initQuizKeyboardActions();
       initFullscreenAndLandscape();
+      initPywebviewWindowResize();
       initLineRefModal();
       loadLocalScoreCache();
       initKeyboardDOM();
