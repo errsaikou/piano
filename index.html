@@ -609,7 +609,7 @@
     /* 每一个白键（深色模式下使用柔和中灰，不刺眼） */
     .white-key {
       flex: 1;
-      aspect-ratio: 1 / 5.2;
+      aspect-ratio: 1 / var(--white-key-aspect, 5.2);
       background: linear-gradient(to bottom, #949ba6 0%, #808792 85%, #6b7280 100%);
       border-right: 1.5px solid rgba(0, 0, 0, 0.28);
       border-bottom: 3px solid rgba(0, 0, 0, 0.42);
@@ -1263,13 +1263,19 @@
             <button class="key-skin-reset collapsible-body" id="btn-key-skin-reset" title="恢复默认琴键颜色">↺</button>
           </div>
           <div class="zoom-slider-container collapsible-pill collapsed"
-            style="display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 8px; background: var(--surface-pill); padding: 0 10px; height: 28px; box-sizing: border-box; border-radius: 20px; border: 1px solid var(--glass-border);">
+            style="display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 6px; background: var(--surface-pill); padding: 0 10px; height: 28px; box-sizing: border-box; border-radius: 20px; border: 1px solid var(--glass-border);">
             <label for="keyboard-zoom-slider" class="collapsible-toggle" title="点击收起或展开键盘缩放"
               style="font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">缩放<span class="collapsible-colon">:</span></label>
+            <span class="collapsible-body" style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0;">宽</span>
             <input type="range" id="keyboard-zoom-slider" class="collapsible-body" min="100" max="500" value="100" step="5"
-              style="width: 100px; min-width: 50px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
+              style="width: 76px; min-width: 44px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
             <span id="zoom-value" class="collapsible-body"
-              style="font-size: 0.75rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0; margin-right: 4px;">100%</span>
+              style="font-size: 0.73rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0;">100%</span>
+            <span class="collapsible-body" style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; margin-left: 2px;">高</span>
+            <input type="range" id="keyboard-height-slider" class="collapsible-body" min="25" max="150" value="100" step="5" title="调节琴键高度比例"
+              style="width: 66px; min-width: 40px; flex-shrink: 1; height: 4px; border-radius: 2px; cursor: pointer; accent-color: var(--cyan);">
+            <span id="keyboard-height-value" class="collapsible-body"
+              style="font-size: 0.73rem; color: var(--cyan); min-width: 32px; font-weight: 600; text-shadow: 0 0 5px var(--cyan-glow); white-space: nowrap; flex-shrink: 0;">100%</span>
             <button id="btn-keyboard-lock" class="collapsible-body" title="未锁定键盘拖拽"
               style="background: transparent; border: none; padding: 2px; cursor: pointer; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; outline: none; transition: all 0.2s; -webkit-app-region: no-drag; margin: 0; min-width: auto;">
               <svg id="lock-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
@@ -2818,6 +2824,17 @@
         });
       }
 
+      const keyboardHeightSlider = document.getElementById('keyboard-height-slider');
+      const keyboardHeightValue = document.getElementById('keyboard-height-value');
+      if (keyboardHeightSlider) {
+        keyboardHeightSlider.addEventListener('input', (e) => {
+          const pct = Math.max(25, Math.min(150, parseInt(e.target.value, 10) || 100));
+          if (keyboardHeightValue) keyboardHeightValue.textContent = pct + '%';
+          document.documentElement.style.setProperty('--white-key-aspect', (5.2 * pct / 100).toFixed(3));
+          persistUserSettings();
+        });
+      }
+
       let isKeyboardLocked = false;
       const btnKeyboardLock = document.getElementById('btn-keyboard-lock');
       const lockIcon = document.getElementById('lock-icon');
@@ -3747,6 +3764,38 @@
       const activeHighlightIdx = quizMode ? scoreQuizMomentIdx : (isScorePlaying ? -1 : selectedScoreMomentIdx);
       const ns = 'http://www.w3.org/2000/svg';
 
+      // 预处理当前页（含前一小节跨页衔接）的同音延音线目标音，测验模式下跳过无需重复按下的延音音符
+      const tiedSkipMap = new WeakMap();
+      const allMeasures = currentScoreData.measures || [];
+      const scanStartIdx = Math.max(0, startIdx - 1);
+      const scanEndIdx = Math.min(allMeasures.length, startIdx + pageMeasures.length);
+      ['treble', 'bass'].forEach(staffKey => {
+        const flat = [];
+        for (let mIdx = scanStartIdx; mIdx < scanEndIdx; mIdx++) {
+          const m = allMeasures[mIdx];
+          const evs = Array.isArray(m?.[staffKey]) ? m[staffKey] : [];
+          evs.slice().sort((a, b) => (Number(a.beat) || 0) - (Number(b.beat) || 0)).forEach(ev => {
+            const midis = (Array.isArray(ev.notes) ? ev.notes : [])
+              .map(parseNoteString)
+              .filter(Boolean)
+              .map(n => n.midi);
+            if (midis.length > 0) {
+              flat.push({ ev, tie: Boolean(ev.tie), midis });
+            }
+          });
+        }
+        for (let i = 0; i < flat.length - 1; i++) {
+          if (!flat[i].tie) continue;
+          const nextItem = flat[i + 1];
+          flat[i].midis.forEach(midi => {
+            if (nextItem.midis.includes(midi)) {
+              if (!tiedSkipMap.has(nextItem.ev)) tiedSkipMap.set(nextItem.ev, new Set());
+              tiedSkipMap.get(nextItem.ev).add(midi);
+            }
+          });
+        }
+      });
+
       for (let rowIdx = 0; rowIdx < actualRows; rowIdx++) {
         const rowOffsetY = rowIdx * STAFF_ROW_STRIDE;
         const rowBarsG = document.createElementNS(ns, 'g');
@@ -3851,17 +3900,20 @@
               : mStartX + measureWidth / 2;
             const x = Math.max(mStartX + 12, Math.min(mEndX - 12, rawX));
 
-            // 收集该时刻已启用音区刚好起音的 MIDI 键（用于测验判题）
+            // 收集该时刻已启用音区刚好起音的 MIDI 键（测验模式下自动跳过延音线连过来的同音）
             const midiSet = new Set();
             const activeGroupEvents = [
               ...(trebleEnabled ? group.treble : []),
               ...(bassEnabled ? group.bass : [])
             ];
             activeGroupEvents.forEach(ev => {
+              const skipSet = quizMode ? tiedSkipMap.get(ev) : null;
               if (Array.isArray(ev.notes)) {
                 ev.notes.forEach(nStr => {
                   const parsed = parseNoteString(nStr);
-                  if (parsed) midiSet.add(parsed.midi);
+                  if (parsed && (!skipSet || !skipSet.has(parsed.midi))) {
+                    midiSet.add(parsed.midi);
+                  }
                 });
               }
             });
@@ -5232,11 +5284,13 @@
 
     function getCurrentUserSettings() {
       const opacitySlider = document.getElementById('practice-opacity-slider');
+      const keyboardHeightSlider = document.getElementById('keyboard-height-slider');
       return {
         theme: document.body.classList.contains('light-theme') ? 'light' : 'dark',
         opacity: opacitySlider ? (parseInt(opacitySlider.value, 10) || 100) : 100,
         staffZoom: staffZoomSlider ? (parseInt(staffZoomSlider.value, 10) || 100) : 100,
         keyboardZoom: keyboardZoomSlider ? (parseInt(keyboardZoomSlider.value, 10) || 100) : 100,
+        keyboardHeight: keyboardHeightSlider ? (parseInt(keyboardHeightSlider.value, 10) || 100) : 100,
         keySkins: {
           dark: { white: customKeySkins.dark.white, black: customKeySkins.dark.black },
           light: { white: customKeySkins.light.white, black: customKeySkins.light.black }
@@ -5291,7 +5345,7 @@
         updateStaffLayout(true);
       }
 
-      // 4. 键盘缩放
+      // 4. 键盘缩放（宽度与高度比例）
       if (typeof settings.keyboardZoom === 'number' && Number.isFinite(settings.keyboardZoom)) {
         const kz = Math.max(100, Math.min(500, Math.round(settings.keyboardZoom)));
         if (keyboardZoomSlider) keyboardZoomSlider.value = String(kz);
@@ -5300,6 +5354,15 @@
           keyboardWrapper.style.width = kz + '%';
           keyboardWrapper.classList.toggle('show-labels', kz > 100);
         }
+      }
+
+      if (typeof settings.keyboardHeight === 'number' && Number.isFinite(settings.keyboardHeight)) {
+        const kh = Math.max(25, Math.min(150, Math.round(settings.keyboardHeight)));
+        const keyboardHeightSlider = document.getElementById('keyboard-height-slider');
+        const keyboardHeightValue = document.getElementById('keyboard-height-value');
+        if (keyboardHeightSlider) keyboardHeightSlider.value = String(kh);
+        if (keyboardHeightValue) keyboardHeightValue.textContent = kh + '%';
+        document.documentElement.style.setProperty('--white-key-aspect', (5.2 * kh / 100).toFixed(3));
       }
     }
 
